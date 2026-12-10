@@ -105,8 +105,9 @@ class TapFlowOverlayService : Service() {
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT
       ).apply {
-        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        y = dp(48)
+        gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        x = dp(10)
+        y = 0
       }
 
       val pillBg = GradientDrawable().apply {
@@ -116,36 +117,37 @@ class TapFlowOverlayService : Service() {
       }
 
       val root = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
         background = pillBg
-        setPadding(dp(14), dp(8), dp(10), dp(8))
+        setPadding(dp(7), dp(10), dp(7), dp(10))
       }
 
       val dot = View(this).apply {
         background = GradientDrawable().apply {
           shape = GradientDrawable.OVAL
-          setColor(Color.parseColor("#C7FF00"))
+          setColor(Color.parseColor("#FF5555"))
         }
-        layoutParams = LinearLayout.LayoutParams(dp(9), dp(9)).apply {
-          marginEnd = dp(8)
+        layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
+          bottomMargin = dp(4)
         }
       }
 
       val label = TextView(this).apply {
-        text = "REC • 0"
+        text = "0"
         setTextColor(Color.WHITE)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        setTypeface(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+        gravity = Gravity.CENTER
         layoutParams = LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.WRAP_CONTENT,
           LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-          marginEnd = dp(10)
+          bottomMargin = dp(8)
         }
       }
 
-      val pauseButton = createPillButton("❚❚", "#1F1F1F", "#FFFFFF") {
+      val pauseButton = createIconButton("❚❚", "#1F1F1F", "#FFFFFF") {
         if (mode == "recorder") {
           if (TapFlowBridge.isRecordingPaused) {
             TapFlowBridge.resumeRecordingSession()
@@ -161,7 +163,7 @@ class TapFlowOverlayService : Service() {
         }
       }
 
-      val confirmOrStop = createPillButton("Confirm", "#C7FF00", "#000000") {
+      val confirmOrStop = createIconButton("✓", "#C7FF00", "#000000") {
         if (mode == "recorder") {
           TapFlowBridge.confirmRecordingSession()
           bringHostAppToForeground()
@@ -170,13 +172,11 @@ class TapFlowOverlayService : Service() {
           stopSelf()
         } else {
           TapFlowBridge.accessibilityService?.stopPlayback()
-          removeHud()
-          stopForeground(STOP_FOREGROUND_REMOVE)
-          stopSelf()
+          finishAndReturnToApp()
         }
       }
 
-      val closeButton = createPillButton("✕", "#262626", "#A1A1A1") {
+      val closeButton = createIconButton("✕", "#262626", "#A1A1A1") {
         if (mode == "recorder") {
           TapFlowBridge.cancelRecordingSession()
         } else {
@@ -211,28 +211,25 @@ class TapFlowOverlayService : Service() {
     }
   }
 
-  private fun createPillButton(
-    textValue: String,
+  private fun createIconButton(
+    glyph: String,
     bgHex: String,
     fgHex: String,
     onTap: () -> Unit
   ): TextView {
+    val btnSize = dp(38)
     return TextView(this).apply {
-      text = textValue
+      text = glyph
       setTextColor(Color.parseColor(fgHex))
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
       setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
       gravity = Gravity.CENTER
       background = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
         setColor(Color.parseColor(bgHex))
-        cornerRadius = dp(999).toFloat()
       }
-      setPadding(dp(12), dp(6), dp(12), dp(6))
-      layoutParams = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.WRAP_CONTENT,
-        LinearLayout.LayoutParams.WRAP_CONTENT
-      ).apply {
-        marginStart = dp(6)
+      layoutParams = LinearLayout.LayoutParams(btnSize, btnSize).apply {
+        topMargin = dp(6)
       }
       setOnClickListener { onTap() }
     }
@@ -260,8 +257,8 @@ class TapFlowOverlayService : Service() {
           val dy = (event.rawY - initialTouchY).toInt()
           if (abs(dx) > 8 || abs(dy) > 8) {
             dragging = true
-            params.x = initialX + dx
-            params.y = initialY - dy
+            params.x = initialX - dx
+            params.y = initialY + dy
             try {
               windowManager.updateViewLayout(view, params)
             } catch (_: Exception) {
@@ -280,9 +277,9 @@ class TapFlowOverlayService : Service() {
       if (mode == "recorder") {
         val count = TapFlowBridge.capturedActions.size
         val paused = TapFlowBridge.isRecordingPaused
-        statusLabel?.text = if (paused) "PAUSED • $count" else "REC • $count"
+        statusLabel?.text = "$count"
         pauseBtn?.text = if (paused) "▶" else "❚❚"
-        primaryBtn?.text = "Confirm"
+        primaryBtn?.text = "✓"
         (primaryBtn?.background as? GradientDrawable)?.setColor(Color.parseColor("#C7FF00"))
         primaryBtn?.setTextColor(Color.BLACK)
         (statusDot?.background as? GradientDrawable)?.setColor(
@@ -291,7 +288,7 @@ class TapFlowOverlayService : Service() {
       } else {
         val paused = TapFlowBridge.isPlaybackPaused
         pauseBtn?.text = if (paused) "▶" else "❚❚"
-        primaryBtn?.text = "Stop"
+        primaryBtn?.text = "■"
         (primaryBtn?.background as? GradientDrawable)?.setColor(Color.parseColor("#FF5555"))
         primaryBtn?.setTextColor(Color.WHITE)
         (statusDot?.background as? GradientDrawable)?.setColor(
@@ -303,8 +300,7 @@ class TapFlowOverlayService : Service() {
 
   fun updatePlaybackProgress(step: Int, total: Int, loop: Int, totalLoops: Int) {
     mainHandler.post {
-      val loopSuffix = if (totalLoops == 0) " • ∞" else if (totalLoops > 1) " • $loop/$totalLoops" else ""
-      statusLabel?.text = "PLAY $step/$total$loopSuffix"
+      statusLabel?.text = "$step/$total"
     }
   }
 
