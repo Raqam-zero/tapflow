@@ -1,22 +1,47 @@
 import React from 'react';
-import { Controller, type Control } from 'react-hook-form';
 import { Text, View } from 'react-native';
 import { AppSwitch } from '@/shared/components/AppSwitch';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useAppI18n } from '@/shared/i18n';
-import type { DefaultSettingsValues } from '@/shared/schemas/flowSchemas';
-
-interface DefaultsFormCardProps {
-  control: Control<DefaultSettingsValues>;
-}
+import { useSettingsStore } from '@/shared/store/useSettingsStore';
 
 const SPEEDS = [0.5, 1, 1.5, 2];
 const COUNTDOWNS = [0, 1, 2, 3];
 
-export function DefaultsFormCard({ control }: DefaultsFormCardProps) {
+export function DefaultsFormCard() {
   const { t, isRTL } = useAppI18n();
+  const defaultSpeedMultiplier = useSettingsStore(
+    (s) => s.defaultSpeedMultiplier
+  );
+  const defaultCountdownSeconds = useSettingsStore(
+    (s) => s.defaultCountdownSeconds
+  );
+  const showTouchMarkers = useSettingsStore((s) => s.showTouchMarkers);
+  const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
+  const minimizeOnRecord = useSettingsStore((s) => s.minimizeOnRecord);
+  const updateDefaults = useSettingsStore((s) => s.updateDefaults);
+
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
+
+  const patch = (
+    partial: Partial<{
+      defaultSpeedMultiplier: number;
+      defaultCountdownSeconds: number;
+      showTouchMarkers: boolean;
+      hapticsEnabled: boolean;
+      minimizeOnRecord: boolean;
+    }>
+  ) => {
+    updateDefaults({
+      defaultSpeedMultiplier,
+      defaultCountdownSeconds,
+      showTouchMarkers,
+      hapticsEnabled,
+      minimizeOnRecord,
+      ...partial,
+    });
+  };
 
   return (
     <View className="bg-card border border-border-subtle rounded-[24px] p-5 gap-4">
@@ -28,129 +53,99 @@ export function DefaultsFormCard({ control }: DefaultsFormCardProps) {
         <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
           {t('settings.defaultSpeed')}
         </Text>
-        <Controller
-          control={control}
-          name="defaultSpeedMultiplier"
-          render={({ field: { value, onChange } }) => (
-            <View className={`${rowDir} gap-2`}>
-              {SPEEDS.map((spd) => {
-                const active = value === spd;
-                return (
-                  <ScalePressable
-                    key={spd}
-                    scaleTo={0.94}
-                    containerClassName="flex-1"
-                    onPress={() => onChange(spd)}
-                    className={`h-10 rounded-full items-center justify-center ${
-                      active ? 'bg-accent' : 'bg-well'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[13px] ${
-                        active
-                          ? 'font-semibold text-on-accent'
-                          : 'font-medium text-ink-secondary'
-                      }`}
-                    >
-                      {spd}×
-                    </Text>
-                  </ScalePressable>
-                );
-              })}
-            </View>
-          )}
-        />
+        <View className={`${rowDir} gap-2`}>
+          {SPEEDS.map((spd) => {
+            const active = defaultSpeedMultiplier === spd;
+            return (
+              <ScalePressable
+                key={spd}
+                scaleTo={0.94}
+                containerClassName="flex-1"
+                onPress={() => patch({ defaultSpeedMultiplier: spd })}
+                className={`h-10 rounded-full items-center justify-center ${
+                  active ? 'bg-accent' : 'bg-well'
+                }`}
+              >
+                <Text
+                  className={`text-[13px] ${
+                    active
+                      ? 'font-semibold text-on-accent'
+                      : 'font-medium text-ink-secondary'
+                  }`}
+                >
+                  {spd}×
+                </Text>
+              </ScalePressable>
+            );
+          })}
+        </View>
       </View>
 
       <View className="gap-2">
         <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
           {t('settings.startCountdown')}
         </Text>
-        <Controller
-          control={control}
-          name="defaultCountdownSeconds"
-          render={({ field: { value, onChange } }) => (
-            <View className={`${rowDir} gap-2`}>
-              {COUNTDOWNS.map((sec) => {
-                const active = value === sec;
-                return (
-                  <ScalePressable
-                    key={sec}
-                    scaleTo={0.94}
-                    containerClassName="flex-1"
-                    onPress={() => onChange(sec)}
-                    className={`h-10 rounded-full items-center justify-center ${
-                      active ? 'bg-accent' : 'bg-well'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[13px] ${
-                        active
-                          ? 'font-semibold text-on-accent'
-                          : 'font-medium text-ink-secondary'
-                      }`}
-                    >
-                      {sec === 0 ? t('detail.now') : `${sec}s`}
-                    </Text>
-                  </ScalePressable>
-                );
-              })}
-            </View>
-          )}
-        />
+        <View className={`${rowDir} gap-2`}>
+          {COUNTDOWNS.map((sec) => {
+            const active = defaultCountdownSeconds === sec;
+            return (
+              <ScalePressable
+                key={sec}
+                scaleTo={0.94}
+                containerClassName="flex-1"
+                onPress={() => patch({ defaultCountdownSeconds: sec })}
+                className={`h-10 rounded-full items-center justify-center ${
+                  active ? 'bg-accent' : 'bg-well'
+                }`}
+              >
+                <Text
+                  className={`text-[13px] ${
+                    active
+                      ? 'font-semibold text-on-accent'
+                      : 'font-medium text-ink-secondary'
+                  }`}
+                >
+                  {sec === 0 ? t('detail.now') : `${sec}s`}
+                </Text>
+              </ScalePressable>
+            );
+          })}
+        </View>
       </View>
 
       <View className="gap-2">
-        <Controller
-          control={control}
-          name="showTouchMarkers"
-          render={({ field: { value, onChange } }) => (
-            <View className={`${rowDir} items-center justify-between py-1`}>
-              <Text className="text-[14px] font-medium text-ink">
-                {t('settings.showTouchMarkers')}
-              </Text>
-              <AppSwitch
-                value={value}
-                onValueChange={onChange}
-                accessibilityLabel={t('settings.showTouchMarkers')}
-              />
-            </View>
-          )}
-        />
+        <View className={`${rowDir} items-center justify-between py-1`}>
+          <Text className="text-[14px] font-medium text-ink">
+            {t('settings.showTouchMarkers')}
+          </Text>
+          <AppSwitch
+            value={showTouchMarkers}
+            onValueChange={(next) => patch({ showTouchMarkers: next })}
+            accessibilityLabel={t('settings.showTouchMarkers')}
+          />
+        </View>
 
-        <Controller
-          control={control}
-          name="hapticsEnabled"
-          render={({ field: { value, onChange } }) => (
-            <View className={`${rowDir} items-center justify-between py-1`}>
-              <Text className="text-[14px] font-medium text-ink">
-                {t('settings.haptics')}
-              </Text>
-              <AppSwitch
-                value={value}
-                onValueChange={onChange}
-                accessibilityLabel={t('settings.haptics')}
-              />
-            </View>
-          )}
-        />
+        <View className={`${rowDir} items-center justify-between py-1`}>
+          <Text className="text-[14px] font-medium text-ink">
+            {t('settings.haptics')}
+          </Text>
+          <AppSwitch
+            value={hapticsEnabled}
+            onValueChange={(next) => patch({ hapticsEnabled: next })}
+            accessibilityLabel={t('settings.haptics')}
+          />
+        </View>
 
-        <Controller
-          control={control}
-          name="minimizeOnRecord"
-          render={({ field: { value, onChange } }) => (
-            <View className={`${rowDir} items-center justify-between py-1`}>
-              <Text className="text-[14px] font-medium text-ink">
-                {t('settings.minimizeOnRecord')}
-              </Text>
-              <AppSwitch
-                value={value}
-                onValueChange={onChange}
-                accessibilityLabel={t('settings.minimizeOnRecord')}
-              />
-            </View>
-          )}
-        />
+        <View className={`${rowDir} items-center justify-between py-1`}>
+          <Text className="text-[14px] font-medium text-ink">
+            {t('settings.minimizeOnRecord')}
+          </Text>
+          <AppSwitch
+            value={minimizeOnRecord}
+            onValueChange={(next) => patch({ minimizeOnRecord: next })}
+            accessibilityLabel={t('settings.minimizeOnRecord')}
+          />
+        </View>
       </View>
     </View>
   );
