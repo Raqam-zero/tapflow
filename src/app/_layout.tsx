@@ -75,14 +75,12 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerShown: false,
+              animation: 'fade',
               contentStyle: { backgroundColor: tokens.canvas },
             }}
           >
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="flow/[id]"
-              options={{ animation: 'slide_from_right' }}
-            />
+            <Stack.Screen name="flow/[id]" />
           </Stack>
           <RecorderModal />
         </BottomSheetModalProvider>

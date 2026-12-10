@@ -167,8 +167,7 @@ export function RecorderModal() {
   return (
     <Modal
       visible={isRecorderOpen}
-      animationType="slide"
-      presentationStyle="pageSheet"
+      animationType="fade"
       statusBarTranslucent
       onRequestClose={handleClose}
     >
