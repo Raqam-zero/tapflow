@@ -110,9 +110,7 @@ export function SaveFlowSheet({
           <ScalePressable
             scaleTo={0.98}
             onPress={() => setPickerOpen(true)}
-            className={`${rowDir} items-center gap-3 rounded-[14px] px-3.5 min-h-[50px] py-2 ${
-              tokens.isDark ? 'bg-card' : 'bg-well'
-            }`}
+            className={`${rowDir} items-center gap-3 rounded-[14px] bg-well px-3.5 min-h-[50px] py-2`}
           >
             {appIconUri ? (
               <Image
@@ -165,11 +163,7 @@ export function SaveFlowSheet({
                       containerClassName="flex-1"
                       onPress={() => onChange(spd)}
                       className={`h-10 rounded-full items-center justify-center ${
-                        active
-                          ? 'bg-accent'
-                          : tokens.isDark
-                            ? 'bg-card'
-                            : 'bg-well'
+                        active ? 'bg-accent' : 'bg-well'
                       }`}
                     >
                       <Text
@@ -207,11 +201,7 @@ export function SaveFlowSheet({
                       containerClassName="flex-1"
                       onPress={() => onChange(opt.value)}
                       className={`h-10 rounded-full items-center justify-center ${
-                        active
-                          ? 'bg-accent'
-                          : tokens.isDark
-                            ? 'bg-card'
-                            : 'bg-well'
+                        active ? 'bg-accent' : 'bg-well'
                       }`}
                     >
                       <Text

@@ -80,11 +80,7 @@ export function PlaybackSheet({
                       containerClassName="flex-1"
                       onPress={() => onChange(spd)}
                       className={`h-10 rounded-full items-center justify-center ${
-                        active
-                          ? 'bg-accent'
-                          : tokens.isDark
-                            ? 'bg-card'
-                            : 'bg-well'
+                        active ? 'bg-accent' : 'bg-well'
                       }`}
                     >
                       <Text
@@ -122,11 +118,7 @@ export function PlaybackSheet({
                       containerClassName="flex-1"
                       onPress={() => onChange(opt.value)}
                       className={`h-10 rounded-full items-center justify-center ${
-                        active
-                          ? 'bg-accent'
-                          : tokens.isDark
-                            ? 'bg-card'
-                            : 'bg-well'
+                        active ? 'bg-accent' : 'bg-well'
                       }`}
                     >
                       <Text
@@ -164,11 +156,7 @@ export function PlaybackSheet({
                       containerClassName="flex-1"
                       onPress={() => onChange(sec)}
                       className={`h-10 rounded-full items-center justify-center ${
-                        active
-                          ? 'bg-accent'
-                          : tokens.isDark
-                            ? 'bg-card'
-                            : 'bg-well'
+                        active ? 'bg-accent' : 'bg-well'
                       }`}
                     >
                       <Text

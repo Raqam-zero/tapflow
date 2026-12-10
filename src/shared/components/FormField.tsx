@@ -38,7 +38,7 @@ export function FormField({
         {label}
       </Text>
       <View
-        className="h-12 rounded-[12px] bg-card px-3.5 flex-row items-center"
+        className="h-12 rounded-[12px] bg-well px-3.5 flex-row items-center"
         style={{ borderWidth: focused || error ? 1.5 : 1, borderColor }}
       >
         <TextInput

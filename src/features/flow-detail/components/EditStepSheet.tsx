@@ -116,11 +116,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
                     scaleTo={0.94}
                     onPress={() => onChange(typeItem)}
                     className={`h-9 px-3.5 rounded-full items-center justify-center ${
-                      active
-                        ? 'bg-accent'
-                        : tokens.isDark
-                          ? 'bg-card'
-                          : 'bg-well'
+                      active ? 'bg-accent' : 'bg-well'
                     }`}
                   >
                     <Text

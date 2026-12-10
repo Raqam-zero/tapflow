@@ -63,7 +63,7 @@ export function DetachedSheet({
       backgroundStyle={[
         styles.sheetBackground,
         {
-          backgroundColor: tokens.elevated,
+          backgroundColor: tokens.card,
         },
         !tokens.isDark && styles.lightShadow,
       ]}
