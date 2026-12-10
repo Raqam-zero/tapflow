@@ -2,9 +2,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { ShieldCheck, Smartphone } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import {
+  Modal,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,6 +75,18 @@ export function RecorderModal() {
 
   const [mode, setMode] = useState<EngineMode>(
     nativeReady ? 'native_android' : 'touch_pad'
+  );
+  const [visibleStepsCount, setVisibleStepsCount] = useState(10);
+
+  const handleScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (visibleStepsCount >= draftActions.length) return;
+      const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+      if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 240) {
+        setVisibleStepsCount((prev) => Math.min(prev + 10, draftActions.length));
+      }
+    },
+    [draftActions.length, visibleStepsCount]
   );
 
   const {
@@ -232,6 +252,8 @@ export function RecorderModal() {
             ref={scrollRef}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            onScroll={handleScroll}
+            scrollEventThrottle={100}
             contentContainerStyle={{
               paddingTop: topOffset,
               paddingBottom: Math.max(insets.bottom, 16) + 104,
@@ -339,10 +361,14 @@ export function RecorderModal() {
 
             <CapturedStepsCard
               steps={draftActions}
+              visibleCount={visibleStepsCount}
               scrollRef={scrollRef}
               onReorder={reorderDraftActions}
               onRemove={removeDraftAction}
-              onClear={clearDraftActions}
+              onClear={() => {
+                clearDraftActions();
+                setVisibleStepsCount(10);
+              }}
             />
           </Animated.ScrollView>
 

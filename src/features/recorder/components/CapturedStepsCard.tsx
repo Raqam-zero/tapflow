@@ -1,6 +1,6 @@
 import { ArrowUpDown, RotateCcw, Trash2 } from 'lucide-react-native';
-import React, { useCallback } from 'react';
-import { Text, View } from 'react-native';
+import React, { useCallback, useMemo } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 import type Animated from 'react-native-reanimated';
 import type { AnimatedRef } from 'react-native-reanimated';
 import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
@@ -12,6 +12,7 @@ import { formatDurationMs } from '@/shared/utils/formatters';
 
 interface CapturedStepsCardProps {
   steps: FlowAction[];
+  visibleCount: number;
   scrollRef: AnimatedRef<Animated.ScrollView>;
   onReorder: (steps: FlowAction[]) => void;
   onRemove: (stepId: string) => void;
@@ -20,6 +21,7 @@ interface CapturedStepsCardProps {
 
 export function CapturedStepsCard({
   steps,
+  visibleCount,
   scrollRef,
   onReorder,
   onRemove,
@@ -29,6 +31,11 @@ export function CapturedStepsCard({
   const { t, isRTL } = useAppI18n();
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
+
+  const visibleSteps = useMemo(
+    () => steps.slice(0, visibleCount),
+    [steps, visibleCount]
+  );
 
   const renderStep = useCallback<SortableGridRenderItem<FlowAction>>(
     ({ item, index }) => (
@@ -67,6 +74,8 @@ export function CapturedStepsCard({
     [onRemove, rowDir, t, textAlign, tokens.danger, tokens.inkMuted]
   );
 
+  const hasMore = visibleSteps.length < steps.length;
+
   return (
     <View className="bg-card rounded-[24px] p-4">
       <View className={`${rowDir} items-center justify-between mb-3`}>
@@ -92,20 +101,32 @@ export function CapturedStepsCard({
           {t('recorder.noSteps')}
         </Text>
       ) : (
-        <Sortable.Grid
-          columns={1}
-          customHandle
-          dragActivationDelay={0}
-          overDrag="vertical"
-          rowGap={8}
-          data={steps}
-          keyExtractor={(item) => item.id}
-          renderItem={renderStep}
-          scrollableRef={scrollRef}
-          hapticsEnabled
-          activeItemScale={1.02}
-          onDragEnd={({ data }) => onReorder(data)}
-        />
+        <>
+          <Sortable.Grid
+            columns={1}
+            customHandle
+            dragActivationDelay={0}
+            overDrag="vertical"
+            rowGap={8}
+            data={visibleSteps}
+            keyExtractor={(item) => item.id}
+            renderItem={renderStep}
+            scrollableRef={scrollRef}
+            hapticsEnabled
+            activeItemScale={1.02}
+            onDragEnd={({ data }) =>
+              onReorder([...data, ...steps.slice(visibleSteps.length)])
+            }
+          />
+          {hasMore ? (
+            <View className="items-center pt-4 pb-1 gap-1">
+              <ActivityIndicator size="small" color={tokens.accentInk} />
+              <Text className="text-[11px] font-medium text-ink-muted">
+                {visibleSteps.length} / {steps.length}
+              </Text>
+            </View>
+          ) : null}
+        </>
       )}
     </View>
   );

@@ -10,7 +10,15 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
@@ -62,6 +70,7 @@ export function FlowDetailScreen() {
   const playback = useRecorderStore((s) => s.playback);
 
   const [editingStep, setEditingStep] = useState<FlowAction | null>(null);
+  const [visibleCount, setVisibleCount] = useState(10);
   const autoPlayedRef = useRef(false);
 
   const editFlowRef = useRef<BottomSheetModal>(null);
@@ -113,6 +122,22 @@ export function FlowDetailScreen() {
     [deleteStep, flow, isActive, playback.activeAction?.id]
   );
 
+  const visibleSteps = useMemo(
+    () => (flow ? flow.actions.slice(0, visibleCount) : []),
+    [flow, visibleCount]
+  );
+
+  const handleScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!flow || visibleCount >= flow.actions.length) return;
+      const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+      if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 240) {
+        setVisibleCount((prev) => Math.min(prev + 10, flow.actions.length));
+      }
+    },
+    [flow, visibleCount]
+  );
+
   if (!flow) {
     return (
       <View className="flex-1 bg-canvas items-center justify-center px-6 gap-4">
@@ -160,11 +185,15 @@ export function FlowDetailScreen() {
     });
   };
 
+  const hasMoreSteps = visibleSteps.length < flow.actions.length;
+
   return (
     <View className="flex-1 bg-canvas">
       <Animated.ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={100}
         contentContainerStyle={{
           paddingTop: topOffset,
           paddingBottom: Math.max(insets.bottom, 16) + 104,
@@ -200,15 +229,29 @@ export function FlowDetailScreen() {
           customHandle
           dragActivationDelay={0}
           rowGap={10}
-          data={flow.actions}
+          data={visibleSteps}
           keyExtractor={(item) => item.id}
           renderItem={renderStepItem}
           scrollableRef={scrollRef}
           hapticsEnabled
           overDrag="vertical"
           activeItemScale={1.02}
-          onDragEnd={({ data }) => reorderSteps(flow.id, data)}
+          onDragEnd={({ data }) =>
+            reorderSteps(flow.id, [
+              ...data,
+              ...flow.actions.slice(visibleSteps.length),
+            ])
+          }
         />
+
+        {hasMoreSteps ? (
+          <View className="items-center py-5 gap-1.5">
+            <ActivityIndicator size="small" color={tokens.accentInk} />
+            <Text className="text-[12px] font-medium text-ink-muted">
+              {visibleSteps.length} / {flow.actions.length}
+            </Text>
+          </View>
+        ) : null}
       </Animated.ScrollView>
 
       <EdgeFadeShadows bottomHeight={120} />
