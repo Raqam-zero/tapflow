@@ -1,5 +1,4 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
-import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   Pause,
@@ -10,9 +9,11 @@ import {
   Square,
   Trash2,
 } from 'lucide-react-native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
 import { EditStepSheet } from '@/features/flow-detail/components/EditStepSheet';
 import { PlaybackSheet } from '@/features/flow-detail/components/PlaybackSheet';
 import { ReplayCanvas } from '@/features/flow-detail/components/ReplayCanvas';
@@ -49,6 +50,7 @@ export function FlowDetailScreen() {
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
   const topOffset = useFloatingHeaderOffset();
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
   const flow = useFlowStore((s) => s.flows.find((f) => f.id === id));
   const updateFlow = useFlowStore((s) => s.updateFlow);
@@ -56,7 +58,7 @@ export function FlowDetailScreen() {
   const updateStep = useFlowStore((s) => s.updateStep);
   const deleteStep = useFlowStore((s) => s.deleteStep);
   const addStep = useFlowStore((s) => s.addStep);
-  const moveStep = useFlowStore((s) => s.moveStep);
+  const reorderSteps = useFlowStore((s) => s.reorderSteps);
   const playback = useRecorderStore((s) => s.playback);
 
   const [editingStep, setEditingStep] = useState<FlowAction | null>(null);
@@ -90,6 +92,24 @@ export function FlowDetailScreen() {
       repeatCount: flow?.playback.repeatCount ?? 1,
     }),
     [flow, t]
+  );
+
+  const renderStepItem = useCallback<SortableGridRenderItem<FlowAction>>(
+    ({ item, index }) => (
+      <StepRow
+        step={item}
+        index={index}
+        active={isActive && playback.activeAction?.id === item.id}
+        onEdit={() => {
+          setEditingStep(item);
+          editStepRef.current?.present();
+        }}
+        onDelete={() => {
+          if (flow) deleteStep(flow.id, item.id);
+        }}
+      />
+    ),
+    [deleteStep, flow, isActive, playback.activeAction?.id]
   );
 
   if (!flow) {
@@ -141,56 +161,53 @@ export function FlowDetailScreen() {
 
   return (
     <View className="flex-1 bg-canvas">
-      <FlashList
-        data={flow.actions}
-        keyExtractor={(item) => item.id}
+      <Animated.ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: topOffset,
           paddingBottom: Math.max(insets.bottom, 16) + 104,
           paddingHorizontal: 16,
         }}
-        ListHeaderComponent={
-          <View className="gap-4 mb-4">
-            <ReplayCanvas
-              actions={flow.actions}
-              isPlaying={isActive && playback.status === 'playing'}
-              activeAction={isActive ? playback.activeAction : null}
-              statusLabel={statusLabel}
-            />
-
-            <View className={`${rowDir} items-center justify-between px-0.5`}>
-              <Text className="text-[15px] font-bold text-ink">
-                {t('detail.stepsTitle', { count: flow.actions.length })}
-              </Text>
-              <Pressable
-                onPress={addWaitStep}
-                className={`px-3 py-1.5 rounded-full bg-well ${rowDir} items-center gap-1`}
-              >
-                <Plus size={13} color={tokens.accentInk} />
-                <Text className="text-[12px] font-semibold text-ink">
-                  {t('detail.addDelay')}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        }
-        renderItem={({ item, index }) => (
-          <StepRow
-            step={item}
-            index={index}
-            total={flow.actions.length}
-            active={isActive && playback.activeAction?.id === item.id}
-            onEdit={() => {
-              setEditingStep(item);
-              editStepRef.current?.present();
-            }}
-            onDelete={() => deleteStep(flow.id, item.id)}
-            onMoveUp={() => moveStep(flow.id, item.id, 'up')}
-            onMoveDown={() => moveStep(flow.id, item.id, 'down')}
+      >
+        <View className="gap-4 mb-4">
+          <ReplayCanvas
+            actions={flow.actions}
+            isPlaying={isActive && playback.status === 'playing'}
+            activeAction={isActive ? playback.activeAction : null}
+            statusLabel={statusLabel}
           />
-        )}
-      />
+
+          <View className={`${rowDir} items-center justify-between px-0.5`}>
+            <Text className="text-[15px] font-bold text-ink">
+              {t('detail.stepsTitle', { count: flow.actions.length })}
+            </Text>
+            <Pressable
+              onPress={addWaitStep}
+              className={`px-3 py-1.5 rounded-full bg-well ${rowDir} items-center gap-1`}
+            >
+              <Plus size={13} color={tokens.accentInk} />
+              <Text className="text-[12px] font-semibold text-ink">
+                {t('detail.addDelay')}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <Sortable.Grid
+          columns={1}
+          customHandle
+          rowGap={10}
+          data={flow.actions}
+          keyExtractor={(item) => item.id}
+          renderItem={renderStepItem}
+          scrollableRef={scrollRef}
+          hapticsEnabled
+          overDrag="vertical"
+          activeItemScale={1.02}
+          onDragEnd={({ data }) => reorderSteps(flow.id, data)}
+        />
+      </Animated.ScrollView>
 
       <EdgeFadeShadows bottomHeight={120} />
 

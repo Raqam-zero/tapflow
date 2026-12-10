@@ -1,9 +1,8 @@
 import {
-  ArrowDown,
-  ArrowUp,
   Clock,
   CornerUpLeft,
   Fingerprint,
+  GripVertical,
   Home,
   Keyboard,
   Layers,
@@ -14,7 +13,9 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import Sortable from 'react-native-sortables';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { ActionType, FlowAction } from '@/shared/types/flow';
@@ -23,12 +24,9 @@ import { formatCoordPercent, formatDurationMs } from '@/shared/utils/formatters'
 interface StepRowProps {
   step: FlowAction;
   index: number;
-  total: number;
   active: boolean;
   onEdit: () => void;
   onDelete: () => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
 }
 
 function renderActionIcon(type: ActionType, color: string) {
@@ -58,12 +56,9 @@ function renderActionIcon(type: ActionType, color: string) {
 export function StepRow({
   step,
   index,
-  total,
   active,
   onEdit,
   onDelete,
-  onMoveUp,
-  onMoveDown,
 }: StepRowProps) {
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
@@ -83,12 +78,18 @@ export function StepRow({
 
   return (
     <View
-      className={`rounded-[18px] p-3.5 mb-2.5 ${rowDir} items-center gap-3 border ${
+      className={`rounded-[18px] p-3.5 ${rowDir} items-center gap-3 border ${
         active
           ? 'bg-accent-tint border-accent-stroke'
           : 'bg-card border-border-subtle'
       }`}
     >
+      <Sortable.Handle>
+        <View className="w-7 h-10 items-center justify-center">
+          <GripVertical size={18} color={tokens.inkMuted} />
+        </View>
+      </Sortable.Handle>
+
       <View
         className={`w-10 h-10 rounded-[12px] items-center justify-center ${
           active ? 'bg-accent' : 'bg-well'
@@ -109,46 +110,26 @@ export function StepRow({
         </Text>
       </View>
 
-      <View className="flex-row items-center gap-1">
-        {index > 0 ? (
-          <Pressable
-            accessibilityLabel="Move up"
-            onPress={onMoveUp}
-            hitSlop={6}
-            className="w-8 h-8 rounded-full bg-well items-center justify-center"
-          >
-            <ArrowUp size={14} color={tokens.inkSecondary} />
-          </Pressable>
-        ) : null}
-
-        {index < total - 1 ? (
-          <Pressable
-            accessibilityLabel="Move down"
-            onPress={onMoveDown}
-            hitSlop={6}
-            className="w-8 h-8 rounded-full bg-well items-center justify-center"
-          >
-            <ArrowDown size={14} color={tokens.inkSecondary} />
-          </Pressable>
-        ) : null}
-
-        <Pressable
+      <View className="flex-row items-center gap-1.5">
+        <ScalePressable
           accessibilityLabel="Edit step"
           onPress={onEdit}
           hitSlop={6}
+          scaleTo={0.9}
           className="w-8 h-8 rounded-full bg-well items-center justify-center"
         >
           <Pencil size={14} color={tokens.ink} />
-        </Pressable>
+        </ScalePressable>
 
-        <Pressable
+        <ScalePressable
           accessibilityLabel="Delete step"
           onPress={onDelete}
           hitSlop={6}
+          scaleTo={0.9}
           className="w-8 h-8 rounded-full bg-danger-tint items-center justify-center"
         >
           <Trash2 size={14} color={tokens.danger} />
-        </Pressable>
+        </ScalePressable>
       </View>
     </View>
   );

@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { INITIAL_FLOWS, INITIAL_RUNS } from '@/shared/constants/defaults';
+import { secureStorage } from '@/shared/services/secureStorage';
 import type {
   AutomationFlow,
   FlowAction,
@@ -33,10 +33,11 @@ interface FlowStoreState {
   ) => void;
   deleteFlow: (id: string) => void;
   duplicateFlow: (id: string) => AutomationFlow | null;
+  reorderFlows: (flows: AutomationFlow[]) => void;
   updateStep: (flowId: string, stepId: string, patch: Partial<FlowAction>) => void;
   deleteStep: (flowId: string, stepId: string) => void;
   addStep: (flowId: string, step: FlowAction) => void;
-  moveStep: (flowId: string, stepId: string, direction: 'up' | 'down') => void;
+  reorderSteps: (flowId: string, actions: FlowAction[]) => void;
   recordRun: (run: Omit<RunHistoryItem, 'id'>) => void;
   clearRuns: () => void;
 }
@@ -102,6 +103,10 @@ export const useFlowStore = create<FlowStoreState>()(
         return copy;
       },
 
+      reorderFlows: (flows) => {
+        set({ flows });
+      },
+
       updateStep: (flowId, stepId, patch) => {
         set((state) => ({
           flows: state.flows.map((flow) =>
@@ -146,19 +151,13 @@ export const useFlowStore = create<FlowStoreState>()(
         }));
       },
 
-      moveStep: (flowId, stepId, direction) => {
+      reorderSteps: (flowId, actions) => {
         set((state) => ({
-          flows: state.flows.map((flow) => {
-            if (flow.id !== flowId) return flow;
-            const idx = flow.actions.findIndex((s) => s.id === stepId);
-            if (idx === -1) return flow;
-            const target = direction === 'up' ? idx - 1 : idx + 1;
-            if (target < 0 || target >= flow.actions.length) return flow;
-            const reordered = [...flow.actions];
-            const [item] = reordered.splice(idx, 1);
-            reordered.splice(target, 0, item);
-            return { ...flow, updatedAt: Date.now(), actions: reordered };
-          }),
+          flows: state.flows.map((flow) =>
+            flow.id === flowId
+              ? { ...flow, updatedAt: Date.now(), actions }
+              : flow
+          ),
         }));
       },
 
@@ -178,7 +177,7 @@ export const useFlowStore = create<FlowStoreState>()(
     }),
     {
       name: 'tapflow-flows-v3',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => secureStorage),
     }
   )
 );

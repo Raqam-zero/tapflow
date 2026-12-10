@@ -1,9 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Uniwind } from 'uniwind';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { setI18nLanguage, type AppLanguage } from '@/shared/i18n';
 import type { DefaultSettingsValues } from '@/shared/schemas/flowSchemas';
+import { secureStorage } from '@/shared/services/secureStorage';
 import type { ThemePreference } from '@/shared/types/flow';
 
 interface SettingsState {
@@ -44,7 +44,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'tapflow-settings-v3',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => secureStorage),
       onRehydrateStorage: () => (state) => {
         if (state?.themePreference) {
           Uniwind.setTheme(state.themePreference);
