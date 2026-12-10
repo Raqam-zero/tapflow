@@ -14,6 +14,7 @@ import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { SaveFlowValues } from '@/shared/schemas/flowSchemas';
+import { useAppIcon } from '@/shared/services/appIconCache';
 
 interface RecorderDetailsFormProps {
   control: Control<SaveFlowValues>;
@@ -41,6 +42,8 @@ export function RecorderDetailsForm({
 
   const targetAppName = useWatch({ control, name: 'targetAppName' });
   const targetPackageName = useWatch({ control, name: 'targetPackageName' });
+  const cachedIconUri = useAppIcon(targetPackageName);
+  const displayIconUri = selectedIconUri ?? cachedIconUri;
 
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
@@ -70,9 +73,9 @@ export function RecorderDetailsForm({
           onPress={() => setPickerOpen(true)}
           className={`${rowDir} items-center gap-3 rounded-[14px] bg-well px-3.5 min-h-[50px] py-2`}
         >
-          {selectedIconUri ? (
+          {displayIconUri ? (
             <Image
-              source={{ uri: selectedIconUri }}
+              source={{ uri: displayIconUri }}
               className="w-7 h-7 rounded-[8px]"
               resizeMode="cover"
             />

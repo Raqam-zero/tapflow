@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { AppPickerModal } from '@/shared/components/AppPickerModal';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
 import { FormField } from '@/shared/components/FormField';
@@ -15,6 +15,7 @@ import {
   saveFlowSchema,
   type SaveFlowValues,
 } from '@/shared/schemas/flowSchemas';
+import { useAppIcon } from '@/shared/services/appIconCache';
 
 interface SaveFlowSheetProps {
   sheetRef: React.RefObject<BottomSheetModal | null>;
@@ -60,6 +61,7 @@ export function SaveFlowSheet({
 
   const targetAppName = useWatch({ control, name: 'targetAppName' });
   const targetPackageName = useWatch({ control, name: 'targetPackageName' });
+  const appIconUri = useAppIcon(targetPackageName);
 
   useEffect(() => {
     reset(initialValues);
@@ -112,7 +114,15 @@ export function SaveFlowSheet({
               tokens.isDark ? 'bg-card' : 'bg-well'
             }`}
           >
-            <Smartphone size={18} color={tokens.accentInk} />
+            {appIconUri ? (
+              <Image
+                source={{ uri: appIconUri }}
+                className="w-7 h-7 rounded-[8px]"
+                resizeMode="cover"
+              />
+            ) : (
+              <Smartphone size={18} color={tokens.accentInk} />
+            )}
             <View className="flex-1">
               <Text
                 numberOfLines={1}

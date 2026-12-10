@@ -105,8 +105,8 @@ class TapFlowOverlayService : Service() {
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT
       ).apply {
-        gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        y = dp(56)
+        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        y = dp(48)
       }
 
       val pillBg = GradientDrawable().apply {
@@ -261,7 +261,7 @@ class TapFlowOverlayService : Service() {
           if (abs(dx) > 8 || abs(dy) > 8) {
             dragging = true
             params.x = initialX + dx
-            params.y = initialY + dy
+            params.y = initialY - dy
             try {
               windowManager.updateViewLayout(view, params)
             } catch (_: Exception) {
@@ -350,6 +350,15 @@ class TapFlowOverlayService : Service() {
         }, 320L)
       } catch (_: Exception) {
       }
+    }
+  }
+
+  fun finishAndReturnToApp() {
+    mainHandler.post {
+      removeHud()
+      bringHostAppToForeground()
+      stopForeground(STOP_FOREGROUND_REMOVE)
+      stopSelf()
     }
   }
 

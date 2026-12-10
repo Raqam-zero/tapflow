@@ -13,11 +13,12 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import Sortable from 'react-native-sortables';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
+import { useAppIcon } from '@/shared/services/appIconCache';
 import type { ActionType, FlowAction } from '@/shared/types/flow';
 import { formatCoordPercent, formatDurationMs } from '@/shared/utils/formatters';
 
@@ -62,6 +63,9 @@ export function StepRow({
 }: StepRowProps) {
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
+  const launchIconUri = useAppIcon(
+    step.type === 'app_launch' ? step.packageName : null
+  );
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
 
@@ -90,13 +94,21 @@ export function StepRow({
         </View>
       </Sortable.Handle>
 
-      <View
-        className={`w-10 h-10 rounded-[12px] items-center justify-center ${
-          active ? 'bg-accent' : 'bg-well'
-        }`}
-      >
-        {renderActionIcon(step.type, active ? tokens.onAccent : tokens.ink)}
-      </View>
+      {launchIconUri ? (
+        <Image
+          source={{ uri: launchIconUri }}
+          className="w-10 h-10 rounded-[12px]"
+          resizeMode="cover"
+        />
+      ) : (
+        <View
+          className={`w-10 h-10 rounded-[12px] items-center justify-center ${
+            active ? 'bg-accent' : 'bg-well'
+          }`}
+        >
+          {renderActionIcon(step.type, active ? tokens.onAccent : tokens.ink)}
+        </View>
+      )}
 
       <View className="flex-1">
         <Text numberOfLines={1} className={`text-[14px] font-bold text-ink ${textAlign}`}>

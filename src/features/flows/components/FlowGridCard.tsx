@@ -7,10 +7,11 @@ import {
   Square,
 } from 'lucide-react-native';
 import React from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Image, Platform, Text, View } from 'react-native';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
+import { useAppIcon } from '@/shared/services/appIconCache';
 import type { AutomationFlow } from '@/shared/types/flow';
 import { computeFlowDurationMs, formatDurationMs } from '@/shared/utils/formatters';
 
@@ -39,6 +40,7 @@ export function FlowGridCard({
 }: FlowGridCardProps) {
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
+  const appIconUri = useAppIcon(flow.targetPackageName);
   const duration = formatDurationMs(computeFlowDurationMs(flow));
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
@@ -55,7 +57,15 @@ export function FlowGridCard({
     >
       <View className={`${rowDir} items-start justify-between`}>
         <View className="pt-0.5">
-          {getPrimaryIcon(flow, isPlaying ? tokens.accentInk : tokens.ink)}
+          {appIconUri ? (
+            <Image
+              source={{ uri: appIconUri }}
+              className="w-9 h-9 rounded-[10px]"
+              resizeMode="cover"
+            />
+          ) : (
+            getPrimaryIcon(flow, isPlaying ? tokens.accentInk : tokens.ink)
+          )}
         </View>
 
         <ScalePressable

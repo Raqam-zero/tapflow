@@ -2,6 +2,9 @@ package com.raqamzero.tapflow.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Path
 import android.graphics.Rect
@@ -27,7 +30,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
 
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private var playbackJob: Job? = null
-  private var lastTextEventTime: Long = 0L
+  private var lastScrollEventTime: Long = 0L
 
   override fun onServiceConnected() {
     super.onServiceConnected()
@@ -75,7 +78,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
               type = "app_launch",
               timestamp = now,
               delayMs = delayMs,
-              durationMs = 450L,
+              durationMs = 1400L,
               x = 0.5f,
               y = 0.5f,
               screenWidth = screenW,
@@ -117,9 +120,11 @@ class TapFlowAccessibilityService : AccessibilityService() {
       }
 
       AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+        if (now - lastScrollEventTime < 650L) return
         val deltaY = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaY else 0
         val deltaX = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaX else 0
         if (deltaY != 0 || deltaX != 0) {
+          lastScrollEventTime = now
           val startX = 0.5f
           val startY = if (deltaY >= 0) 0.72f else 0.28f
           val endX = when {
@@ -153,32 +158,31 @@ class TapFlowAccessibilityService : AccessibilityService() {
       }
 
       AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
-        if (now - lastTextEventTime > 450L) {
-          val typedText = event.text?.joinToString("")?.trim()
-          if (!typedText.isNullOrEmpty()) {
-            lastTextEventTime = now
-            val source = event.source
-            val rect = Rect()
-            source?.getBoundsInScreen(rect)
-            val cx = if (!rect.isEmpty) rect.centerX().toFloat() else screenW / 2f
-            val cy = if (!rect.isEmpty) rect.centerY().toFloat() else screenH / 2f
-            TapFlowBridge.recordAction(
-              RecordedAction(
-                type = "text_input",
-                timestamp = now,
-                delayMs = delayMs,
-                durationMs = 200L,
-                x = (cx / screenW.toFloat()).coerceIn(0.02f, 0.98f),
-                y = (cy / screenH.toFloat()).coerceIn(0.02f, 0.98f),
-                screenWidth = screenW,
-                screenHeight = screenH,
-                packageName = pkg,
-                appName = resolveAppLabel(pkg),
-                targetLabel = "Type text",
-                textValue = typedText,
-              )
+        val source = event.source
+        val nodeText = source?.text?.toString()?.trim()
+        val eventText = event.text?.joinToString("")?.trim()
+        val typedText = if (!nodeText.isNullOrEmpty()) nodeText else eventText
+        if (!typedText.isNullOrEmpty()) {
+          val rect = Rect()
+          source?.getBoundsInScreen(rect)
+          val cx = if (!rect.isEmpty) rect.centerX().toFloat() else screenW / 2f
+          val cy = if (!rect.isEmpty) rect.centerY().toFloat() else screenH / 2f
+          TapFlowBridge.upsertTextAction(
+            RecordedAction(
+              type = "text_input",
+              timestamp = now,
+              delayMs = delayMs,
+              durationMs = 200L,
+              x = (cx / screenW.toFloat()).coerceIn(0.02f, 0.98f),
+              y = (cy / screenH.toFloat()).coerceIn(0.02f, 0.98f),
+              screenWidth = screenW,
+              screenHeight = screenH,
+              packageName = pkg,
+              appName = resolveAppLabel(pkg),
+              targetLabel = typedText.take(36),
+              textValue = typedText,
             )
-          }
+          )
         }
       }
     }
@@ -207,7 +211,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
             }
             if (!isActive) break
 
-            val scaledDelay = (action.delayMs / options.speedMultiplier).toLong().coerceAtLeast(40L)
+            val scaledDelay = (action.delayMs / options.speedMultiplier).toLong().coerceAtLeast(60L)
             delay(scaledDelay)
 
             while (TapFlowBridge.isPlaybackPaused && isActive) {
@@ -246,7 +250,6 @@ class TapFlowAccessibilityService : AccessibilityService() {
         val elapsed = System.currentTimeMillis() - startTime
         TapFlowBridge.isPlaying = false
         TapFlowBridge.isPlaybackPaused = false
-        TapFlowBridge.overlayService?.updateHudState()
         TapFlowBridge.emit(
           "onPlaybackCompleted",
           mapOf(
@@ -256,6 +259,8 @@ class TapFlowAccessibilityService : AccessibilityService() {
             "durationMs" to elapsed.toDouble(),
           )
         )
+        delay(350L)
+        TapFlowBridge.overlayService?.finishAndReturnToApp()
       } catch (_: CancellationException) {
         val elapsed = System.currentTimeMillis() - startTime
         TapFlowBridge.isPlaying = false
@@ -273,11 +278,11 @@ class TapFlowAccessibilityService : AccessibilityService() {
       } catch (err: Exception) {
         TapFlowBridge.isPlaying = false
         TapFlowBridge.isPlaybackPaused = false
-        TapFlowBridge.overlayService?.updateHudState()
         TapFlowBridge.emit(
           "onPlaybackError",
           mapOf("message" to (err.message ?: "Playback interrupted"))
         )
+        TapFlowBridge.overlayService?.finishAndReturnToApp()
       }
     }
   }
@@ -313,7 +318,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
           if (launchIntent != null) {
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
             startActivity(launchIntent)
-            delay(max(500L, (action.durationMs / options.speedMultiplier).toLong()))
+            delay(max(1500L, (action.durationMs / options.speedMultiplier).toLong()))
           }
         }
       }
@@ -322,7 +327,8 @@ class TapFlowAccessibilityService : AccessibilityService() {
         if (options.showTouchMarkers) {
           TapFlowBridge.overlayService?.showTouchMarker(px, py)
         }
-        performTapGesture(px, py, (action.durationMs / options.speedMultiplier).toLong().coerceIn(45L, 250L))
+        performTapGesture(px, py, (action.durationMs / options.speedMultiplier).toLong().coerceIn(55L, 250L))
+        delay(120L)
       }
 
       "double_tap" -> {
@@ -335,6 +341,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
           TapFlowBridge.overlayService?.showTouchMarker(px, py)
         }
         performTapGesture(px, py, 60L)
+        delay(120L)
       }
 
       "long_press" -> {
@@ -342,6 +349,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
           TapFlowBridge.overlayService?.showTouchMarker(px, py)
         }
         performTapGesture(px, py, (action.durationMs / options.speedMultiplier).toLong().coerceIn(550L, 3000L))
+        delay(120L)
       }
 
       "swipe" -> {
@@ -355,26 +363,72 @@ class TapFlowAccessibilityService : AccessibilityService() {
           py,
           endPx,
           endPy,
-          (action.durationMs / options.speedMultiplier).toLong().coerceIn(90L, 2200L)
+          (action.durationMs / options.speedMultiplier).toLong().coerceIn(120L, 2200L)
         )
+        delay(150L)
       }
 
       "text_input" -> {
         val value = action.textValue.orEmpty()
-        val focused = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (focused != null) {
-          val args = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
+        if (value.isNotEmpty()) {
+          performTapGesture(px, py, 65L)
+          delay(260L)
+          val root = rootInActiveWindow
+          val target = root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            ?: findEditableNodeNear(root, px.toInt(), py.toInt())
+          if (target != null) {
+            val args = Bundle().apply {
+              putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
+            }
+            val applied = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+            if (!applied) {
+              val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+              clipboard?.setPrimaryClip(ClipData.newPlainText("TapFlow", value))
+              target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            }
           }
-          focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+          delay(180L)
         }
       }
 
-      "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
-      "home" -> performGlobalAction(GLOBAL_ACTION_HOME)
-      "recents" -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+      "back" -> {
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        delay(220L)
+      }
+      "home" -> {
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        delay(300L)
+      }
+      "recents" -> {
+        performGlobalAction(GLOBAL_ACTION_RECENTS)
+        delay(300L)
+      }
       "wait" -> delay((action.durationMs / options.speedMultiplier).toLong().coerceAtLeast(50L))
     }
+  }
+
+  private fun findEditableNodeNear(
+    node: AccessibilityNodeInfo?,
+    x: Int,
+    y: Int
+  ): AccessibilityNodeInfo? {
+    if (node == null) return null
+    var fallback: AccessibilityNodeInfo? = null
+    val stack = ArrayDeque<AccessibilityNodeInfo>()
+    stack.add(node)
+    val rect = Rect()
+    while (stack.isNotEmpty()) {
+      val current = stack.removeFirst()
+      if (current.isEditable && current.isVisibleToUser) {
+        current.getBoundsInScreen(rect)
+        if (rect.contains(x, y)) return current
+        if (fallback == null) fallback = current
+      }
+      for (i in 0 until current.childCount) {
+        current.getChild(i)?.let { stack.addLast(it) }
+      }
+    }
+    return fallback
   }
 
   private suspend fun performTapGesture(x: Float, y: Float, durationMs: Long): Boolean {

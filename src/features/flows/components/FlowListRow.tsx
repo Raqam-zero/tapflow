@@ -8,10 +8,11 @@ import {
   Square,
 } from 'lucide-react-native';
 import React from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Image, Platform, Text, View } from 'react-native';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
+import { useAppIcon } from '@/shared/services/appIconCache';
 import type { AutomationFlow } from '@/shared/types/flow';
 import { computeFlowDurationMs, formatDurationMs } from '@/shared/utils/formatters';
 
@@ -32,6 +33,7 @@ export function FlowListRow({
 }: FlowListRowProps) {
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
+  const appIconUri = useAppIcon(flow.targetPackageName);
   const duration = formatDurationMs(computeFlowDurationMs(flow));
   const hasSwipe = flow.actions.some((a) => a.type === 'swipe');
   const hasAppLaunch = flow.actions.some((a) => a.type === 'app_launch');
@@ -47,15 +49,23 @@ export function FlowListRow({
         isPlaying ? 'border-accent-stroke' : 'border-border-subtle'
       }`}
     >
-      <View className="w-11 h-11 rounded-[14px] bg-well items-center justify-center">
-        {hasSwipe ? (
-          <MoveRight size={20} color={iconColor} />
-        ) : hasAppLaunch ? (
-          <Smartphone size={20} color={iconColor} />
-        ) : (
-          <Fingerprint size={20} color={iconColor} />
-        )}
-      </View>
+      {appIconUri ? (
+        <Image
+          source={{ uri: appIconUri }}
+          className="w-11 h-11 rounded-[14px]"
+          resizeMode="cover"
+        />
+      ) : (
+        <View className="w-11 h-11 rounded-[14px] bg-well items-center justify-center">
+          {hasSwipe ? (
+            <MoveRight size={20} color={iconColor} />
+          ) : hasAppLaunch ? (
+            <Smartphone size={20} color={iconColor} />
+          ) : (
+            <Fingerprint size={20} color={iconColor} />
+          )}
+        </View>
+      )}
 
       <View className="flex-1">
         <Text numberOfLines={1} className={`text-[15px] font-bold text-ink ${textAlign}`}>

@@ -179,6 +179,33 @@ object TapFlowBridge {
     overlayService?.updateHudState()
   }
 
+  // Updates the latest text_input step in-place while the user types continuously.
+  fun upsertTextAction(action: RecordedAction) {
+    if (!isRecording || isRecordingPaused) return
+    val lastIdx = capturedActions.size - 1
+    if (lastIdx >= 0) {
+      val prev = capturedActions[lastIdx]
+      if (
+        prev.type == "text_input" &&
+        prev.packageName == action.packageName &&
+        (action.timestamp - prev.timestamp) < 5_000L
+      ) {
+        val merged = prev.copy(
+          timestamp = action.timestamp,
+          textValue = action.textValue,
+          targetLabel = action.targetLabel,
+          x = action.x,
+          y = action.y,
+        )
+        capturedActions[lastIdx] = merged
+        lastActionTimestamp = action.timestamp
+        overlayService?.updateHudState()
+        return
+      }
+    }
+    recordAction(action)
+  }
+
   fun confirmRecordingSession(): List<RecordedAction> {
     val snapshot = capturedActions.toList()
     isRecording = false
