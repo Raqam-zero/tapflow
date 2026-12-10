@@ -1,22 +1,16 @@
-apply plugin: 'com.android.library'
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
 
 group = 'com.raqamzero.tapflow.accessibility'
 version = '1.0.0'
-
-def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
-apply from: expoModulesCorePlugin
-applyKotlinExpoModulesCorePlugin()
-useCoreDependencies()
-useExpoPublishing()
 
 android {
   namespace "com.raqamzero.tapflow.accessibility"
   defaultConfig {
     versionCode 1
-    versionName "1.0.0"
-  }
-  lintOptions {
-    abortOnError false
+    versionName '1.0.0'
   }
 }
 
