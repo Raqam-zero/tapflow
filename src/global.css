@@ -90,17 +90,17 @@
       --color-ink: #09090B;
       --color-ink-secondary: #52525B;
       --color-ink-muted: #71717A;
-      --color-on-accent: #09090B;
-      --color-on-accent-muted: rgba(9, 9, 11, 0.70);
+      --color-on-accent: #FFFFFF;
+      --color-on-accent-muted: rgba(255, 255, 255, 0.78);
       --color-on-danger: #FFFFFF;
 
-      /* Brand Accent (Electric Lime fills + Deep Volt ink/stroke) */
-      --color-accent: #C7FF00;
-      --color-accent-pressed: #B5EB00;
-      --color-accent-ink: #4F6D00;
-      --color-accent-stroke: #658A00;
-      --color-accent-tint: rgba(199, 255, 0, 0.24);
-      --color-accent-dim: #A3BF3B;
+      /* Brand Accent (Deep Kinetic Lime — 5.1:1 WCAG AA on white) */
+      --color-accent: #4D7C0F;
+      --color-accent-pressed: #3F6212;
+      --color-accent-ink: #4D7C0F;
+      --color-accent-stroke: #4D7C0F;
+      --color-accent-tint: rgba(77, 124, 15, 0.12);
+      --color-accent-dim: #84CC16;
 
       /* Semantic & Action Category Accents */
       --color-danger: #DC2626;
