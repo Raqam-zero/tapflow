@@ -312,13 +312,6 @@ export function RecorderModal() {
 
           <FloatingHeader
             title={t('recorder.title')}
-            subtitle={
-              recordingState === 'recording'
-                ? t('recorder.stepsCaptured', { count: draftActions.length })
-                : recordingState === 'paused'
-                  ? t('recorder.paused')
-                  : undefined
-            }
             leftAction="close"
             onLeftPress={handleClose}
             onConfirmPress={triggerConfirm}

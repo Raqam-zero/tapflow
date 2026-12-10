@@ -57,8 +57,8 @@ export function RecorderDetailsForm({
         )}
       />
 
-      <View className="gap-1.5">
-        <Text className={`text-[12px] font-semibold text-ink-secondary ${textAlign}`}>
+      <View className="gap-2">
+        <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
           {t('recorder.speedLabel')}
         </Text>
         <Controller
@@ -74,8 +74,8 @@ export function RecorderDetailsForm({
                     scaleTo={0.94}
                     containerClassName="flex-1"
                     onPress={() => onChange(spd)}
-                    className={`h-9 rounded-full items-center justify-center ${
-                      active ? 'bg-accent' : 'bg-transparent'
+                    className={`h-10 rounded-full items-center justify-center ${
+                      active ? 'bg-accent' : 'bg-well'
                     }`}
                   >
                     <Text
@@ -95,8 +95,8 @@ export function RecorderDetailsForm({
         />
       </View>
 
-      <View className="gap-1.5">
-        <Text className={`text-[12px] font-semibold text-ink-secondary ${textAlign}`}>
+      <View className="gap-2">
+        <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
           {t('recorder.repeatLabel')}
         </Text>
         <Controller
@@ -112,8 +112,8 @@ export function RecorderDetailsForm({
                     scaleTo={0.94}
                     containerClassName="flex-1"
                     onPress={() => onChange(opt.value)}
-                    className={`h-9 rounded-full items-center justify-center ${
-                      active ? 'bg-accent' : 'bg-transparent'
+                    className={`h-10 rounded-full items-center justify-center ${
+                      active ? 'bg-accent' : 'bg-well'
                     }`}
                   >
                     <Text
