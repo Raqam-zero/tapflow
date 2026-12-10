@@ -4,6 +4,7 @@ import {
   Layers,
   Moon,
   Play,
+  Plus,
   Settings,
   Sun,
 } from 'lucide-react-native';
@@ -12,6 +13,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { FlowGridCard } from '@/features/flows/components/FlowGridCard';
 import { EngineStatusCard } from '@/features/home/components/EngineStatusCard';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
+import { EmptyState } from '@/shared/components/EmptyState';
 import { FloatingHeader } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
 import { ScalePressable } from '@/shared/components/ScalePressable';
@@ -170,16 +172,14 @@ export function HomeScreen() {
             </View>
           </View>
         ) : (
-          <ScalePressable
-            onPress={openRecorder}
-            scaleTo={0.97}
-            className={`bg-card border border-border-subtle rounded-[24px] p-5 ${rowDir} items-center gap-3`}
-          >
-            <Play size={22} color={tokens.accentInk} />
-            <Text className={`text-[14px] font-semibold text-ink flex-1 ${textAlign}`}>
-              {t('home.emptyQuickRun')}
-            </Text>
-          </ScalePressable>
+          <EmptyState
+            icon={<Play size={26} color={tokens.accentInk} strokeWidth={2} />}
+            title={t('flows.emptyTitle')}
+            description={t('home.emptyQuickRun')}
+            actionLabel={t('flows.startRecording')}
+            actionIcon={<Plus size={18} color={tokens.onAccent} />}
+            onAction={openRecorder}
+          />
         )}
       </ScrollView>
 

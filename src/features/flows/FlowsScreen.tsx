@@ -1,21 +1,21 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { Plus } from 'lucide-react-native';
+import { Layers, Plus } from 'lucide-react-native';
 import React, { useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { FlowGridCard } from '@/features/flows/components/FlowGridCard';
 import { FlowListRow } from '@/features/flows/components/FlowListRow';
 import { FlowOptionsSheet } from '@/features/flows/components/FlowOptionsSheet';
 import { FlowsToolbar } from '@/features/flows/components/FlowsToolbar';
 import { ConfirmDeleteSheet } from '@/shared/components/ConfirmDeleteSheet';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
+import { EmptyState } from '@/shared/components/EmptyState';
 import {
   FloatingHeader,
   useFloatingHeaderOffset,
 } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
-import { PillButton } from '@/shared/components/PillButton';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import { automationEngine } from '@/shared/services/automationEngine';
@@ -98,22 +98,14 @@ export function FlowsScreen() {
           );
         }}
         ListEmptyComponent={
-          <View className="bg-card border border-border-subtle rounded-[24px] p-6 items-center mt-4 mx-1.5">
-            <Text className="text-[16px] font-bold text-ink">
-              {t('flows.emptyTitle')}
-            </Text>
-            <Text className="text-[13px] font-sans text-ink-secondary text-center mt-1 mb-5">
-              {t('flows.emptySubtitle')}
-            </Text>
-            <PillButton
-              label={t('flows.startRecording')}
-              variant="primary"
-              fullWidth={false}
-              compact
-              leftIcon={<Plus size={16} color={tokens.onAccent} />}
-              onPress={openRecorder}
-            />
-          </View>
+          <EmptyState
+            icon={<Layers size={28} color={tokens.accentInk} strokeWidth={2} />}
+            title={t('flows.emptyTitle')}
+            description={t('flows.emptySubtitle')}
+            actionLabel={t('flows.startRecording')}
+            actionIcon={<Plus size={18} color={tokens.onAccent} />}
+            onAction={openRecorder}
+          />
         }
       />
 

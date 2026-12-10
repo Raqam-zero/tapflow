@@ -1,13 +1,14 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { Trash2 } from 'lucide-react-native';
+import { History, Layers, Plus, Trash2 } from 'lucide-react-native';
 import React, { useRef } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RunHistoryRow } from '@/features/runs/components/RunHistoryRow';
 import { ConfirmDeleteSheet } from '@/shared/components/ConfirmDeleteSheet';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
+import { EmptyState } from '@/shared/components/EmptyState';
 import {
   FloatingHeader,
   useFloatingHeaderOffset,
@@ -16,6 +17,7 @@ import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import { useFlowStore } from '@/shared/store/useFlowStore';
+import { useRecorderStore } from '@/shared/store/useRecorderStore';
 
 export function RunsScreen() {
   const tokens = useDesignTokens();
@@ -24,8 +26,10 @@ export function RunsScreen() {
   const topOffset = useFloatingHeaderOffset();
   const clearSheetRef = useRef<BottomSheetModal>(null);
 
+  const flows = useFlowStore((s) => s.flows);
   const runs = useFlowStore((s) => s.runs);
   const clearRuns = useFlowStore((s) => s.clearRuns);
+  const openRecorder = useRecorderStore((s) => s.openRecorder);
 
   return (
     <View className="flex-1 bg-canvas">
@@ -53,14 +57,28 @@ export function RunsScreen() {
           />
         )}
         ListEmptyComponent={
-          <View className="bg-card border border-border-subtle rounded-[24px] p-6 items-center mt-4">
-            <Text className="text-[16px] font-bold text-ink">
-              {t('runs.emptyTitle')}
-            </Text>
-            <Text className="text-[13px] font-sans text-ink-secondary text-center mt-1">
-              {t('runs.emptySubtitle')}
-            </Text>
-          </View>
+          <EmptyState
+            icon={<History size={28} color={tokens.accentInk} strokeWidth={2} />}
+            title={t('runs.emptyTitle')}
+            description={t('runs.emptySubtitle')}
+            actionLabel={
+              flows.length > 0 ? t('detail.backToFlows') : t('flows.startRecording')
+            }
+            actionIcon={
+              flows.length > 0 ? (
+                <Layers size={17} color={tokens.onAccent} />
+              ) : (
+                <Plus size={18} color={tokens.onAccent} />
+              )
+            }
+            onAction={() => {
+              if (flows.length > 0) {
+                router.replace('/(tabs)/flows');
+              } else {
+                openRecorder();
+              }
+            }}
+          />
         }
       />
 
