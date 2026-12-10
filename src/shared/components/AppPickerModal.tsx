@@ -17,10 +17,7 @@ import {
   type InstalledAppInfo,
 } from '@modules/tapflow-accessibility';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
-import {
-  FloatingHeader,
-  useFloatingHeaderOffset,
-} from '@/shared/components/FloatingHeader';
+import { FloatingHeader } from '@/shared/components/FloatingHeader';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
@@ -53,7 +50,6 @@ export function AppPickerModal({
   const insets = useSafeAreaInsets();
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
-  const topOffset = useFloatingHeaderOffset();
 
   const [apps, setApps] = useState<InstalledAppInfo[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -115,35 +111,12 @@ export function AppPickerModal({
         style={[styles.root, { backgroundColor: tokens.canvas }]}
       >
         <View className="flex-1 bg-canvas">
-          <View
-            style={{ paddingTop: topOffset }}
-            className="px-4 pb-3"
-          >
-            <View
-              className={`${rowDir} items-center gap-2.5 bg-card rounded-full px-4 h-12`}
-            >
-              <Search size={17} color={tokens.inkMuted} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder={t('recorder.searchApps')}
-                placeholderTextColor={tokens.inkMuted}
-                textAlign={isRTL ? 'right' : 'left'}
-                autoCorrect={false}
-                className="flex-1 text-[14px] font-sans text-ink h-full"
-              />
-              {query.length > 0 ? (
-                <ScalePressable
-                  onPress={() => setQuery('')}
-                  hitSlop={8}
-                  scaleTo={0.9}
-                  className="w-7 h-7 rounded-full bg-well items-center justify-center"
-                >
-                  <X size={14} color={tokens.inkSecondary} />
-                </ScalePressable>
-              ) : null}
-            </View>
-          </View>
+          <FloatingHeader
+            floating={false}
+            title={t('recorder.chooseApp')}
+            leftAction="close"
+            onLeftPress={handleClose}
+          />
 
           {loading ? (
             <View className="flex-1 items-center justify-center">
@@ -156,9 +129,36 @@ export function AppPickerModal({
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{
+                paddingTop: 6,
                 paddingHorizontal: 16,
                 paddingBottom: Math.max(insets.bottom, 16) + 24,
               }}
+              ListHeaderComponent={
+                <View
+                  className={`${rowDir} items-center gap-2.5 bg-card rounded-full px-4 h-12 mb-3`}
+                >
+                  <Search size={17} color={tokens.inkMuted} />
+                  <TextInput
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder={t('recorder.searchApps')}
+                    placeholderTextColor={tokens.inkMuted}
+                    textAlign={isRTL ? 'right' : 'left'}
+                    autoCorrect={false}
+                    className="flex-1 text-[14px] font-sans text-ink h-full"
+                  />
+                  {query.length > 0 ? (
+                    <ScalePressable
+                      onPress={() => setQuery('')}
+                      hitSlop={8}
+                      scaleTo={0.9}
+                      className="w-7 h-7 rounded-full bg-well items-center justify-center"
+                    >
+                      <X size={14} color={tokens.inkSecondary} />
+                    </ScalePressable>
+                  ) : null}
+                </View>
+              }
               ListEmptyComponent={
                 <View className="items-center py-12">
                   <Text className="text-[14px] font-sans text-ink-muted">
@@ -226,13 +226,7 @@ export function AppPickerModal({
             />
           )}
 
-          <EdgeFadeShadows showBottom={false} />
-
-          <FloatingHeader
-            title={t('recorder.chooseApp')}
-            leftAction="close"
-            onLeftPress={onClose}
-          />
+          <EdgeFadeShadows showTop={false} />
         </View>
       </GestureHandlerRootView>
     </Modal>
