@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react-native';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
@@ -19,9 +19,14 @@ interface FloatingHeaderProps {
 
 export const HEADER_HEIGHT = 56;
 
+function getSafeTop(insetTop: number): number {
+  const androidBar = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
+  return Math.max(insetTop, androidBar);
+}
+
 export function useFloatingHeaderOffset(): number {
   const insets = useSafeAreaInsets();
-  return insets.top + HEADER_HEIGHT + 16;
+  return getSafeTop(insets.top) + HEADER_HEIGHT + 16;
 }
 
 // Borderless header matching the reference screenshot; switches between floating overlay and normal flow.
@@ -111,9 +116,11 @@ export function FloatingHeader({
     </View>
   );
 
+  const safeTop = getSafeTop(insets.top);
+
   if (!floating) {
     return (
-      <View style={{ paddingTop: insets.top + 8, paddingBottom: 8 }}>
+      <View style={{ paddingTop: safeTop + 8, paddingBottom: 8 }}>
         {content}
       </View>
     );
@@ -122,7 +129,7 @@ export function FloatingHeader({
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.floatingWrapper, { top: insets.top + 6 }]}
+      style={[styles.floatingWrapper, { top: safeTop + 6 }]}
     >
       {content}
     </View>

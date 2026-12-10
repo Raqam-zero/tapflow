@@ -11,7 +11,10 @@ import {
   View,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   TapFlowAccessibility,
   type InstalledAppInfo,
@@ -112,7 +115,8 @@ export function AppPickerModal({
       <GestureHandlerRootView
         style={[styles.root, { backgroundColor: tokens.canvas }]}
       >
-        <View className="flex-1 bg-canvas">
+        <SafeAreaProvider>
+          <View className="flex-1 bg-canvas">
           <FloatingHeader
             floating={false}
             title={t('recorder.chooseApp')}
@@ -240,7 +244,8 @@ export function AppPickerModal({
           )}
 
           <EdgeFadeShadows showTop={false} />
-        </View>
+          </View>
+        </SafeAreaProvider>
       </GestureHandlerRootView>
     </Modal>
   );
