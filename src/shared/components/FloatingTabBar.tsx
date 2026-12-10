@@ -216,8 +216,8 @@ export function FloatingTabBar({
         </View>
       ) : null}
 
-      {/* 3-tab floating pill on the left + detached circular add button on the right */}
-      <View className="flex-row items-center gap-3">
+      {/* 3-tab floating pill + detached circular add button, mirrored in RTL */}
+      <View className={`${rowDir} items-center gap-3`}>
         <View
           className={`flex-1 ${rowDir} items-center px-1.5 rounded-full border border-floating-border bg-floating`}
           style={[styles.dock, tokens.isDark ? styles.darkShadow : styles.lightShadow]}
