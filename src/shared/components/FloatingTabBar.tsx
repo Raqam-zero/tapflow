@@ -1,7 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Tabs } from 'expo-router';
 import {
-  History,
   Home,
   Layers,
   Pause,
@@ -27,11 +26,11 @@ type TabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
 >[0];
 
-export const FLOATING_TAB_BAR_HEIGHT = 66;
+export const FLOATING_TAB_BAR_HEIGHT = 64;
 
 export function useFloatingFooterOffset(): number {
   const insets = useSafeAreaInsets();
-  return Math.max(insets.bottom, 12) + FLOATING_TAB_BAR_HEIGHT + 36;
+  return Math.max(insets.bottom, 12) + FLOATING_TAB_BAR_HEIGHT + 30;
 }
 
 interface TabSlotProps {
@@ -50,7 +49,7 @@ function TabSlot({ label, focused, onPress, onLongPress, icon }: TabSlotProps) {
     transform: [{ scale: scale.value }],
   }));
 
-  const color = focused ? tokens.accentInk : tokens.ink;
+  const color = focused ? tokens.accentInk : tokens.inkSecondary;
 
   return (
     <Pressable
@@ -65,9 +64,14 @@ function TabSlot({ label, focused, onPress, onLongPress, icon }: TabSlotProps) {
       }}
       onPress={onPress}
       onLongPress={onLongPress}
-      className="flex-1 items-center justify-center h-full"
+      className="flex-1 h-full items-center justify-center py-1.5"
     >
-      <Animated.View style={animatedStyle} className="items-center justify-center gap-0.5">
+      <Animated.View
+        style={animatedStyle}
+        className={`w-full h-full items-center justify-center gap-0.5 rounded-full ${
+          focused ? 'bg-well' : ''
+        }`}
+      >
         {icon(color)}
         <Text
           numberOfLines={1}
@@ -101,8 +105,6 @@ export function FloatingTabBar({
   }));
 
   const routes = state.routes;
-  const firstHalf = routes.slice(0, 2);
-  const secondHalf = routes.slice(2);
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
 
   const getTabLabel = (name: string) => {
@@ -111,8 +113,6 @@ export function FloatingTabBar({
         return t('tabs.home');
       case 'flows':
         return t('tabs.flows');
-      case 'runs':
-        return t('tabs.runs');
       case 'settings':
         return t('tabs.settings');
       default:
@@ -123,46 +123,14 @@ export function FloatingTabBar({
   const renderIcon = (name: string, color: string) => {
     switch (name) {
       case 'index':
-        return <Home size={22} color={color} strokeWidth={2.1} />;
+        return <Home size={20} color={color} strokeWidth={2.1} />;
       case 'flows':
-        return <Layers size={22} color={color} strokeWidth={2.1} />;
-      case 'runs':
-        return <History size={22} color={color} strokeWidth={2.1} />;
+        return <Layers size={20} color={color} strokeWidth={2.1} />;
       case 'settings':
-        return <Settings size={22} color={color} strokeWidth={2.1} />;
+        return <Settings size={20} color={color} strokeWidth={2.1} />;
       default:
-        return <Home size={22} color={color} strokeWidth={2.1} />;
+        return <Home size={20} color={color} strokeWidth={2.1} />;
     }
-  };
-
-  const renderSlot = (route: (typeof routes)[number]) => {
-    const idx = routes.findIndex((r) => r.key === route.key);
-    const focused = state.index === idx;
-
-    return (
-      <TabSlot
-        key={route.key}
-        label={getTabLabel(route.name)}
-        focused={focused}
-        icon={(color) => renderIcon(route.name, color)}
-        onPress={() => {
-          if (Platform.OS !== 'web') {
-            void Haptics.selectionAsync();
-          }
-          const event = emitter.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
-          if (!focused && !event.defaultPrevented) {
-            navigateToTab(route.key);
-          }
-        }}
-        onLongPress={() => {
-          emitter.emit({ type: 'tabLongPress', target: route.key });
-        }}
-      />
-    );
   };
 
   const handleOpenRecorder = () => {
@@ -248,47 +216,72 @@ export function FloatingTabBar({
         </View>
       ) : null}
 
-      <View
-        className={`${rowDir} items-center px-2 rounded-[30px] border border-floating-border bg-floating`}
-        style={[styles.dock, tokens.isDark ? styles.darkShadow : styles.lightShadow]}
-      >
-        {firstHalf.map(renderSlot)}
-
-        <View className="w-[68px] items-center justify-center">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('recorder.title')}
-            onPressIn={() => {
-              plusScale.set(withSpring(0.9, { damping: 14, stiffness: 340 }));
-            }}
-            onPressOut={() => {
-              plusScale.set(withSpring(1, { damping: 14, stiffness: 340 }));
-            }}
-            onPress={handleOpenRecorder}
-          >
-            <Animated.View
-              style={[
-                plusStyle,
-                styles.centerPlus,
-                {
-                  backgroundColor:
-                    recordingState !== 'idle' ? tokens.danger : tokens.accent,
-                  shadowColor:
-                    recordingState !== 'idle' ? tokens.danger : tokens.accent,
-                },
-              ]}
-              className="items-center justify-center rounded-full"
-            >
-              <Plus
-                size={28}
-                color={recordingState !== 'idle' ? tokens.onDanger : tokens.onAccent}
-                strokeWidth={2.6}
+      {/* 3-tab floating pill on the left + detached circular add button on the right */}
+      <View className="flex-row items-center gap-3">
+        <View
+          className={`flex-1 ${rowDir} items-center px-1.5 rounded-full border border-floating-border bg-floating`}
+          style={[styles.dock, tokens.isDark ? styles.darkShadow : styles.lightShadow]}
+        >
+          {routes.map((route, idx) => {
+            const focused = state.index === idx;
+            return (
+              <TabSlot
+                key={route.key}
+                label={getTabLabel(route.name)}
+                focused={focused}
+                icon={(color) => renderIcon(route.name, color)}
+                onPress={() => {
+                  if (Platform.OS !== 'web') {
+                    void Haptics.selectionAsync();
+                  }
+                  const event = emitter.emit({
+                    type: 'tabPress',
+                    target: route.key,
+                    canPreventDefault: true,
+                  });
+                  if (!focused && !event.defaultPrevented) {
+                    navigateToTab(route.key);
+                  }
+                }}
+                onLongPress={() => {
+                  emitter.emit({ type: 'tabLongPress', target: route.key });
+                }}
               />
-            </Animated.View>
-          </Pressable>
+            );
+          })}
         </View>
 
-        {secondHalf.map(renderSlot)}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('recorder.title')}
+          onPressIn={() => {
+            plusScale.set(withSpring(0.9, { damping: 14, stiffness: 340 }));
+          }}
+          onPressOut={() => {
+            plusScale.set(withSpring(1, { damping: 14, stiffness: 340 }));
+          }}
+          onPress={handleOpenRecorder}
+        >
+          <Animated.View
+            style={[
+              plusStyle,
+              styles.addFab,
+              {
+                backgroundColor:
+                  recordingState !== 'idle' ? tokens.danger : tokens.accent,
+                shadowColor:
+                  recordingState !== 'idle' ? tokens.danger : tokens.accent,
+              },
+            ]}
+            className="items-center justify-center rounded-full"
+          >
+            <Plus
+              size={26}
+              color={recordingState !== 'idle' ? tokens.onDanger : tokens.onAccent}
+              strokeWidth={2.6}
+            />
+          </Animated.View>
+        </Pressable>
       </View>
     </View>
   );
@@ -304,12 +297,11 @@ const styles = StyleSheet.create({
   dock: {
     height: FLOATING_TAB_BAR_HEIGHT,
   },
-  centerPlus: {
-    width: 60,
-    height: 60,
-    marginTop: -22,
+  addFab: {
+    width: FLOATING_TAB_BAR_HEIGHT,
+    height: FLOATING_TAB_BAR_HEIGHT,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.32,
+    shadowOpacity: 0.3,
     shadowRadius: 14,
     elevation: 10,
   },

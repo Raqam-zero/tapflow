@@ -116,7 +116,7 @@ export function HomeScreen() {
           </ScalePressable>
 
           <ScalePressable
-            onPress={() => router.push('/(tabs)/runs')}
+            onPress={() => router.push('/runs')}
             scaleTo={0.97}
             containerClassName="flex-1"
             className={`flex-1 bg-card border border-border-subtle rounded-[24px] p-5 min-h-[136px] justify-between ${alignItems}`}

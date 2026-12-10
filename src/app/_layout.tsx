@@ -81,6 +81,7 @@ export default function RootLayout() {
           >
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="flow/[id]" />
+            <Stack.Screen name="runs" />
           </Stack>
           <RecorderModal />
         </BottomSheetModalProvider>

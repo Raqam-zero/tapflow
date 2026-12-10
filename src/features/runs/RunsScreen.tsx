@@ -3,7 +3,8 @@ import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
 import React, { useRef } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RunHistoryRow } from '@/features/runs/components/RunHistoryRow';
 import { ConfirmDeleteSheet } from '@/shared/components/ConfirmDeleteSheet';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
@@ -11,7 +12,7 @@ import {
   FloatingHeader,
   useFloatingHeaderOffset,
 } from '@/shared/components/FloatingHeader';
-import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import { useFlowStore } from '@/shared/store/useFlowStore';
@@ -19,8 +20,8 @@ import { useFlowStore } from '@/shared/store/useFlowStore';
 export function RunsScreen() {
   const tokens = useDesignTokens();
   const { t } = useAppI18n();
+  const insets = useSafeAreaInsets();
   const topOffset = useFloatingHeaderOffset();
-  const bottomOffset = useFloatingFooterOffset();
   const clearSheetRef = useRef<BottomSheetModal>(null);
 
   const runs = useFlowStore((s) => s.runs);
@@ -34,7 +35,7 @@ export function RunsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: topOffset,
-          paddingBottom: bottomOffset,
+          paddingBottom: Math.max(insets.bottom, 16) + 24,
           paddingHorizontal: 16,
         }}
         renderItem={({ item }) => (
@@ -67,15 +68,18 @@ export function RunsScreen() {
 
       <FloatingHeader
         title={t('runs.title')}
+        leftAction="back"
+        onLeftPress={() => router.back()}
         rightSlot={
           runs.length > 0 ? (
-            <Pressable
+            <ScalePressable
               accessibilityLabel={t('runs.clearConfirm')}
               onPress={() => clearSheetRef.current?.present()}
+              scaleTo={0.92}
               className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
             >
               <Trash2 size={17} color={tokens.inkSecondary} />
-            </Pressable>
+            </ScalePressable>
           ) : undefined
         }
       />
