@@ -7,8 +7,10 @@ import {
   Square,
 } from 'lucide-react-native';
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { AutomationFlow } from '@/shared/types/flow';
 import { computeFlowDurationMs, formatDurationMs } from '@/shared/utils/formatters';
 
@@ -36,24 +38,29 @@ export function FlowGridCard({
   onPlayPress,
 }: FlowGridCardProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
   const duration = formatDurationMs(computeFlowDurationMs(flow));
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
 
   return (
-    <Pressable
+    <ScalePressable
       onPress={onPress}
       onLongPress={onLongPress}
-      className={`flex-1 bg-card border rounded-[24px] p-5 m-1.5 min-h-[158px] justify-between active:opacity-85 ${
+      scaleTo={0.97}
+      containerClassName="flex-1"
+      className={`flex-1 bg-card border rounded-[24px] p-5 m-1.5 min-h-[158px] justify-between ${
         isPlaying ? 'border-accent-stroke' : 'border-border-subtle'
       }`}
     >
-      <View className="flex-row items-start justify-between">
+      <View className={`${rowDir} items-start justify-between`}>
         <View className="pt-0.5">
           {getPrimaryIcon(flow, isPlaying ? tokens.accentInk : tokens.ink)}
         </View>
 
-        <Pressable
+        <ScalePressable
           accessibilityRole="button"
-          accessibilityLabel={isPlaying ? 'Stop' : `Play ${flow.name}`}
+          accessibilityLabel={isPlaying ? t('flows.stop') : flow.name}
           onPress={() => {
             if (Platform.OS !== 'web') {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -61,6 +68,7 @@ export function FlowGridCard({
             onPlayPress();
           }}
           hitSlop={8}
+          scaleTo={0.9}
           className={`w-9 h-9 rounded-full items-center justify-center ${
             isPlaying ? 'bg-danger' : 'bg-well'
           }`}
@@ -70,23 +78,23 @@ export function FlowGridCard({
           ) : (
             <Play size={14} color={tokens.accentInk} fill={tokens.accentInk} />
           )}
-        </Pressable>
+        </ScalePressable>
       </View>
 
       <View className="mt-7">
         <Text
           numberOfLines={2}
-          className="text-[16px] leading-[21px] font-bold text-ink"
+          className={`text-[16px] leading-[22px] font-bold text-ink ${textAlign}`}
         >
           {flow.name}
         </Text>
         <Text
           numberOfLines={1}
-          className="text-[12px] font-sans text-ink-secondary mt-1"
+          className={`text-[12px] font-sans text-ink-secondary mt-1 ${textAlign}`}
         >
-          {flow.actions.length} steps · {duration}
+          {t('flows.stepsCount', { count: flow.actions.length })} · {duration}
         </Text>
       </View>
-    </Pressable>
+    </ScalePressable>
   );
 }

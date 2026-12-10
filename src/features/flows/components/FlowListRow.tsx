@@ -8,8 +8,10 @@ import {
   Square,
 } from 'lucide-react-native';
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { AutomationFlow } from '@/shared/types/flow';
 import { computeFlowDurationMs, formatDurationMs } from '@/shared/utils/formatters';
 
@@ -29,15 +31,19 @@ export function FlowListRow({
   onMorePress,
 }: FlowListRowProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
   const duration = formatDurationMs(computeFlowDurationMs(flow));
   const hasSwipe = flow.actions.some((a) => a.type === 'swipe');
   const hasAppLaunch = flow.actions.some((a) => a.type === 'app_launch');
   const iconColor = isPlaying ? tokens.accentInk : tokens.ink;
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
 
   return (
-    <Pressable
+    <ScalePressable
       onPress={onPress}
-      className={`bg-card border rounded-[20px] px-4 py-3.5 mb-2.5 flex-row items-center gap-3.5 active:opacity-85 ${
+      scaleTo={0.98}
+      className={`bg-card border rounded-[20px] px-4 py-3.5 mb-2.5 ${rowDir} items-center gap-3.5 ${
         isPlaying ? 'border-accent-stroke' : 'border-border-subtle'
       }`}
     >
@@ -52,16 +58,20 @@ export function FlowListRow({
       </View>
 
       <View className="flex-1">
-        <Text numberOfLines={1} className="text-[15px] font-bold text-ink">
+        <Text numberOfLines={1} className={`text-[15px] font-bold text-ink ${textAlign}`}>
           {flow.name}
         </Text>
-        <Text numberOfLines={1} className="text-[12px] font-sans text-ink-secondary mt-0.5">
-          {flow.targetAppName} · {flow.actions.length} steps · {duration}
+        <Text
+          numberOfLines={1}
+          className={`text-[12px] font-sans text-ink-secondary mt-0.5 ${textAlign}`}
+        >
+          {flow.targetAppName} · {t('flows.stepsCount', { count: flow.actions.length })} ·{' '}
+          {duration}
         </Text>
       </View>
 
-      <Pressable
-        accessibilityLabel={isPlaying ? 'Stop' : `Play ${flow.name}`}
+      <ScalePressable
+        accessibilityLabel={isPlaying ? t('flows.stop') : t('flows.run')}
         onPress={() => {
           if (Platform.OS !== 'web') {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -69,7 +79,8 @@ export function FlowListRow({
           onPlayPress();
         }}
         hitSlop={6}
-        className={`h-9 px-3.5 rounded-full flex-row items-center gap-1.5 ${
+        scaleTo={0.92}
+        className={`h-9 px-3.5 rounded-full ${rowDir} items-center gap-1.5 ${
           isPlaying ? 'bg-danger' : 'bg-accent'
         }`}
       >
@@ -83,18 +94,19 @@ export function FlowListRow({
             isPlaying ? 'text-on-danger' : 'text-on-accent'
           }`}
         >
-          {isPlaying ? 'Stop' : 'Run'}
+          {isPlaying ? t('flows.stop') : t('flows.run')}
         </Text>
-      </Pressable>
+      </ScalePressable>
 
-      <Pressable
+      <ScalePressable
         accessibilityLabel="More options"
         onPress={onMorePress}
         hitSlop={8}
+        scaleTo={0.9}
         className="w-8 h-8 rounded-full items-center justify-center"
       >
         <MoreHorizontal size={18} color={tokens.inkMuted} />
-      </Pressable>
-    </Pressable>
+      </ScalePressable>
+    </ScalePressable>
   );
 }

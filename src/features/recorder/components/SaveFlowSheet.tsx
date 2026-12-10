@@ -8,6 +8,7 @@ import { DetachedSheet } from '@/shared/components/DetachedSheet';
 import { FormField } from '@/shared/components/FormField';
 import { PillButton } from '@/shared/components/PillButton';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import {
   saveFlowSchema,
   type SaveFlowValues,
@@ -35,12 +36,13 @@ export function SaveFlowSheet({
   sheetRef,
   stepCount,
   initialValues,
-  title = 'Save Recording',
-  submitLabel = 'Confirm & Save',
+  title,
+  submitLabel,
   onSubmit,
   onDismiss,
 }: SaveFlowSheetProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
 
   const {
     control,
@@ -61,14 +63,19 @@ export function SaveFlowSheet({
     onSubmit(values);
   };
 
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
+
   return (
     <DetachedSheet sheetRef={sheetRef} scrollable onDismiss={onDismiss}>
       <View className="gap-4">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-[18px] font-bold text-ink">{title}</Text>
+        <View className={`${rowDir} items-center justify-between`}>
+          <Text className="text-[18px] font-bold text-ink">
+            {title ?? t('recorder.saveTitle')}
+          </Text>
           <View className="px-3 py-1 rounded-full bg-well">
             <Text className="text-[12px] font-semibold text-accent-ink">
-              {stepCount} steps
+              {t('flows.stepsCount', { count: stepCount })}
             </Text>
           </View>
         </View>
@@ -78,8 +85,8 @@ export function SaveFlowSheet({
           name="name"
           render={({ field: { value, onChange } }) => (
             <FormField
-              label="Recording Name"
-              placeholder="e.g. Open WhatsApp & Reply"
+              label={t('recorder.flowNameLabel')}
+              placeholder={t('recorder.flowNamePlaceholder')}
               value={value}
               onChangeText={onChange}
               error={errors.name?.message}
@@ -92,8 +99,8 @@ export function SaveFlowSheet({
           name="targetAppName"
           render={({ field: { value, onChange } }) => (
             <FormField
-              label="Target App"
-              placeholder="e.g. Instagram, Spotify, Device"
+              label={t('recorder.targetAppLabel')}
+              placeholder={t('recorder.targetAppPlaceholder')}
               value={value}
               onChangeText={onChange}
               error={errors.targetAppName?.message}
@@ -102,14 +109,14 @@ export function SaveFlowSheet({
         />
 
         <View className="gap-2">
-          <Text className="text-[13px] font-semibold text-ink-secondary">
-            Speed
+          <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
+            {t('recorder.speedLabel')}
           </Text>
           <Controller
             control={control}
             name="speedMultiplier"
             render={({ field: { value, onChange } }) => (
-              <View className="flex-row gap-2">
+              <View className={`${rowDir} gap-2`}>
                 {SPEEDS.map((spd) => {
                   const active = value === spd;
                   return (
@@ -140,14 +147,14 @@ export function SaveFlowSheet({
         </View>
 
         <View className="gap-2">
-          <Text className="text-[13px] font-semibold text-ink-secondary">
-            Repeat
+          <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
+            {t('recorder.repeatLabel')}
           </Text>
           <Controller
             control={control}
             name="repeatCount"
             render={({ field: { value, onChange } }) => (
-              <View className="flex-row gap-2">
+              <View className={`${rowDir} gap-2`}>
                 {REPEATS.map((opt) => {
                   const active = value === opt.value;
                   return (
@@ -179,7 +186,7 @@ export function SaveFlowSheet({
 
         <View className="gap-2 pt-1">
           <PillButton
-            label={submitLabel}
+            label={submitLabel ?? t('recorder.saveSubmit')}
             variant="primary"
             leftIcon={<Check size={17} color={tokens.onAccent} strokeWidth={2.5} />}
             onPress={() => {
@@ -187,7 +194,7 @@ export function SaveFlowSheet({
             }}
           />
           <PillButton
-            label="Cancel"
+            label={t('flows.cancel')}
             variant="ghost"
             onPress={() => sheetRef.current?.dismiss()}
           />

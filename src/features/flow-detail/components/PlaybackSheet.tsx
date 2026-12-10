@@ -7,6 +7,7 @@ import { Pressable, Switch, Text, View } from 'react-native';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
 import { PillButton } from '@/shared/components/PillButton';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import {
   playbackConfigSchema,
   type PlaybackConfigValues,
@@ -34,6 +35,9 @@ export function PlaybackSheet({
   onStart,
 }: PlaybackSheetProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
 
   const { control, handleSubmit, reset } = useForm<PlaybackConfigValues>({
     resolver: zodResolver(playbackConfigSchema),
@@ -52,17 +56,19 @@ export function PlaybackSheet({
   return (
     <DetachedSheet sheetRef={sheetRef} scrollable>
       <View className="gap-4">
-        <Text className="text-[18px] font-bold text-ink">Replay Options</Text>
+        <Text className={`text-[18px] font-bold text-ink ${textAlign}`}>
+          {t('detail.replayOptions')}
+        </Text>
 
         <View className="gap-2">
-          <Text className="text-[13px] font-semibold text-ink-secondary">
-            Speed
+          <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
+            {t('recorder.speedLabel')}
           </Text>
           <Controller
             control={control}
             name="speedMultiplier"
             render={({ field: { value, onChange } }) => (
-              <View className="flex-row gap-2">
+              <View className={`${rowDir} gap-2`}>
                 {SPEEDS.map((spd) => {
                   const active = value === spd;
                   return (
@@ -93,14 +99,14 @@ export function PlaybackSheet({
         </View>
 
         <View className="gap-2">
-          <Text className="text-[13px] font-semibold text-ink-secondary">
-            Repeat
+          <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
+            {t('recorder.repeatLabel')}
           </Text>
           <Controller
             control={control}
             name="repeatCount"
             render={({ field: { value, onChange } }) => (
-              <View className="flex-row gap-2">
+              <View className={`${rowDir} gap-2`}>
                 {REPEATS.map((opt) => {
                   const active = value === opt.value;
                   return (
@@ -131,14 +137,14 @@ export function PlaybackSheet({
         </View>
 
         <View className="gap-2">
-          <Text className="text-[13px] font-semibold text-ink-secondary">
-            Countdown
+          <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
+            {t('detail.countdown')}
           </Text>
           <Controller
             control={control}
             name="countdownSeconds"
             render={({ field: { value, onChange } }) => (
-              <View className="flex-row gap-2">
+              <View className={`${rowDir} gap-2`}>
                 {COUNTDOWNS.map((sec) => {
                   const active = value === sec;
                   return (
@@ -158,7 +164,7 @@ export function PlaybackSheet({
                             : 'font-medium text-ink-secondary'
                         }`}
                       >
-                        {sec === 0 ? 'Now' : `${sec}s`}
+                        {sec === 0 ? t('detail.now') : `${sec}s`}
                       </Text>
                     </Pressable>
                   );
@@ -172,9 +178,11 @@ export function PlaybackSheet({
           control={control}
           name="showTouchMarkers"
           render={({ field: { value, onChange } }) => (
-            <View className="flex-row items-center justify-between py-2 px-3.5 rounded-[14px] bg-card border border-border-subtle">
+            <View
+              className={`${rowDir} items-center justify-between py-2 px-3.5 rounded-[14px] bg-card border border-border-subtle`}
+            >
               <Text className="text-[14px] font-semibold text-ink">
-                Show Touch Markers
+                {t('detail.showMarkers')}
               </Text>
               <Switch
                 value={value}
@@ -188,7 +196,7 @@ export function PlaybackSheet({
 
         <View className="gap-2 pt-1">
           <PillButton
-            label="Start Replay"
+            label={t('detail.startReplay')}
             variant="primary"
             leftIcon={
               <Play size={16} color={tokens.onAccent} fill={tokens.onAccent} />
@@ -198,7 +206,7 @@ export function PlaybackSheet({
             }}
           />
           <PillButton
-            label="Cancel"
+            label={t('flows.cancel')}
             variant="ghost"
             onPress={() => sheetRef.current?.dismiss()}
           />

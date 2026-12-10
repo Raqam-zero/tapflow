@@ -15,7 +15,8 @@ import {
 } from 'lucide-react-native';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ACTION_LABELS, useDesignTokens } from '@/shared/constants/theme';
+import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { ActionType, FlowAction } from '@/shared/types/flow';
 import { formatCoordPercent, formatDurationMs } from '@/shared/utils/formatters';
 
@@ -65,21 +66,24 @@ export function StepRow({
   onMoveDown,
 }: StepRowProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
 
   const meta =
     step.type === 'app_launch'
-      ? step.packageName ?? step.appName ?? 'Open App'
+      ? step.packageName ?? step.appName ?? t('actions.app_launch')
       : step.type === 'swipe'
         ? `${formatCoordPercent(step.x)},${formatCoordPercent(step.y)} → ${formatCoordPercent(step.endX ?? step.x)},${formatCoordPercent(step.endY ?? step.y)}`
         : step.type === 'wait'
-          ? `Wait ${formatDurationMs(step.durationMs)}`
+          ? `${t('actions.wait')} ${formatDurationMs(step.durationMs)}`
           : step.type === 'text_input'
             ? `"${step.textValue ?? ''}"`
             : `${formatCoordPercent(step.x)} · ${formatCoordPercent(step.y)}`;
 
   return (
     <View
-      className={`rounded-[18px] p-3.5 mb-2.5 flex-row items-center gap-3 border ${
+      className={`rounded-[18px] p-3.5 mb-2.5 ${rowDir} items-center gap-3 border ${
         active
           ? 'bg-accent-tint border-accent-stroke'
           : 'bg-card border-border-subtle'
@@ -94,10 +98,13 @@ export function StepRow({
       </View>
 
       <View className="flex-1">
-        <Text numberOfLines={1} className="text-[14px] font-bold text-ink">
-          {index + 1}. {step.targetLabel || ACTION_LABELS[step.type]}
+        <Text numberOfLines={1} className={`text-[14px] font-bold text-ink ${textAlign}`}>
+          {index + 1}. {step.targetLabel || t(`actions.${step.type}`)}
         </Text>
-        <Text numberOfLines={1} className="text-[12px] font-sans text-ink-secondary mt-0.5">
+        <Text
+          numberOfLines={1}
+          className={`text-[12px] font-sans text-ink-secondary mt-0.5 ${textAlign}`}
+        >
           {meta} · +{formatDurationMs(step.delayMs)}
         </Text>
       </View>

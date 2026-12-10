@@ -177,7 +177,7 @@ export const useFlowStore = create<FlowStoreState>()(
       clearRuns: () => set({ runs: [] }),
     }),
     {
-      name: 'tapflow-flows-v2',
+      name: 'tapflow-flows-v3',
       storage: createJSONStorage(() => AsyncStorage),
     }
   )

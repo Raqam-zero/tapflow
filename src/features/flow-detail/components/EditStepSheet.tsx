@@ -7,7 +7,8 @@ import { Pressable, Text, View } from 'react-native';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
 import { FormField } from '@/shared/components/FormField';
 import { PillButton } from '@/shared/components/PillButton';
-import { ACTION_LABELS, useDesignTokens } from '@/shared/constants/theme';
+import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import {
   editStepSchema,
   type EditStepValues,
@@ -32,6 +33,9 @@ const STEP_TYPES: ActionType[] = [
 
 export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
 
   const {
     control,
@@ -59,7 +63,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
     if (!step) return;
     reset({
       type: step.type,
-      targetLabel: step.targetLabel ?? ACTION_LABELS[step.type],
+      targetLabel: step.targetLabel ?? t(`actions.${step.type}`),
       delayMs: Math.round(step.delayMs),
       durationMs: Math.round(step.durationMs),
       xPercent: Math.round(step.x * 100),
@@ -68,7 +72,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
       endYPercent: step.endY != null ? Math.round(step.endY * 100) : 30,
       textValue: step.textValue ?? '',
     });
-  }, [step, reset]);
+  }, [step, reset, t]);
 
   const submit = (values: EditStepValues) => {
     if (!step) return;
@@ -94,19 +98,21 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
   return (
     <DetachedSheet sheetRef={sheetRef} scrollable>
       <View className="gap-4">
-        <Text className="text-[18px] font-bold text-ink">Edit Step</Text>
+        <Text className={`text-[18px] font-bold text-ink ${textAlign}`}>
+          {t('detail.editStep')}
+        </Text>
 
         <Controller
           control={control}
           name="type"
           render={({ field: { value, onChange } }) => (
-            <View className="flex-row flex-wrap gap-2">
-              {STEP_TYPES.map((t) => {
-                const active = value === t;
+            <View className={`${rowDir} flex-wrap gap-2`}>
+              {STEP_TYPES.map((typeItem) => {
+                const active = value === typeItem;
                 return (
                   <Pressable
-                    key={t}
-                    onPress={() => onChange(t)}
+                    key={typeItem}
+                    onPress={() => onChange(typeItem)}
                     className={`h-9 px-3.5 rounded-full items-center justify-center ${
                       active
                         ? 'bg-accent'
@@ -120,7 +126,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
                           : 'font-medium text-ink-secondary'
                       }`}
                     >
-                      {ACTION_LABELS[t]}
+                      {t(`actions.${typeItem}`)}
                     </Text>
                   </Pressable>
                 );
@@ -134,7 +140,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
           name="targetLabel"
           render={({ field: { value, onChange } }) => (
             <FormField
-              label="Label"
+              label={t('detail.stepLabel')}
               value={value}
               onChangeText={onChange}
               error={errors.targetLabel?.message}
@@ -142,14 +148,14 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
           )}
         />
 
-        <View className="flex-row gap-3">
+        <View className={`${rowDir} gap-3`}>
           <View className="flex-1">
             <Controller
               control={control}
               name="delayMs"
               render={({ field: { value, onChange } }) => (
                 <FormField
-                  label="Delay Before (ms)"
+                  label={t('detail.delayBefore')}
                   keyboardType="numeric"
                   value={String(value)}
                   onChangeText={(txt) => {
@@ -167,7 +173,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
               name="durationMs"
               render={({ field: { value, onChange } }) => (
                 <FormField
-                  label="Duration (ms)"
+                  label={t('detail.duration')}
                   keyboardType="numeric"
                   value={String(value)}
                   onChangeText={(txt) => {
@@ -182,7 +188,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
         </View>
 
         {currentType !== 'wait' && currentType !== 'back' ? (
-          <View className="flex-row gap-3">
+          <View className={`${rowDir} gap-3`}>
             <View className="flex-1">
               <Controller
                 control={control}
@@ -222,7 +228,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
 
         <View className="gap-2 pt-1">
           <PillButton
-            label="Save Step"
+            label={t('detail.saveStep')}
             variant="primary"
             leftIcon={<Check size={17} color={tokens.onAccent} strokeWidth={2.5} />}
             onPress={() => {
@@ -230,7 +236,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
             }}
           />
           <PillButton
-            label="Cancel"
+            label={t('flows.cancel')}
             variant="ghost"
             onPress={() => sheetRef.current?.dismiss()}
           />

@@ -7,6 +7,7 @@ import type {
 } from '@/shared/types/flow';
 
 interface RecorderStoreState {
+  isRecorderOpen: boolean;
   permissions: NativePermissionStatus;
   recordingState: 'idle' | 'recording' | 'paused';
   recordingMode: EngineMode;
@@ -15,6 +16,8 @@ interface RecorderStoreState {
   playback: ActivePlaybackState;
   lastError: string | null;
 
+  openRecorder: () => void;
+  closeRecorder: () => void;
   setPermissions: (status: NativePermissionStatus) => void;
   setRecordingState: (state: 'idle' | 'recording' | 'paused', mode?: EngineMode) => void;
   appendDraftAction: (action: FlowAction) => void;
@@ -40,6 +43,7 @@ const INITIAL_PLAYBACK: ActivePlaybackState = {
 };
 
 export const useRecorderStore = create<RecorderStoreState>((set) => ({
+  isRecorderOpen: false,
   permissions: {
     accessibilityEnabled: false,
     overlayEnabled: false,
@@ -53,6 +57,8 @@ export const useRecorderStore = create<RecorderStoreState>((set) => ({
   playback: INITIAL_PLAYBACK,
   lastError: null,
 
+  openRecorder: () => set({ isRecorderOpen: true }),
+  closeRecorder: () => set({ isRecorderOpen: false }),
   setPermissions: (permissions) => set({ permissions }),
   setRecordingState: (recordingState, mode) =>
     set((state) => ({

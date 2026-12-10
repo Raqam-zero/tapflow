@@ -41,7 +41,8 @@
           }
         }
       ],
-      "./plugins/withTapFlowAccessibility.js"
+      "./plugins/withTapFlowAccessibility.js",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true

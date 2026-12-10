@@ -1,12 +1,12 @@
 import '../global.css';
 
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
+  Cairo_400Regular,
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  Cairo_700Bold,
   useFonts,
-} from '@expo-google-fonts/inter';
+} from '@expo-google-fonts/cairo';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -16,7 +16,9 @@ import { AppState, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Uniwind } from 'uniwind';
+import { RecorderModal } from '@/features/recorder/RecorderModal';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { setI18nLanguage } from '@/shared/i18n';
 import { automationEngine } from '@/shared/services/automationEngine';
 import { useSettingsStore } from '@/shared/store/useSettingsStore';
 
@@ -25,17 +27,22 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const tokens = useDesignTokens();
   const themePreference = useSettingsStore((s) => s.themePreference);
+  const language = useSettingsStore((s) => s.language);
 
   const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
+    Cairo_400Regular,
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+    Cairo_700Bold,
   });
 
   useEffect(() => {
     Uniwind.setTheme(themePreference);
   }, [themePreference]);
+
+  useEffect(() => {
+    setI18nLanguage(language);
+  }, [language]);
 
   // Refreshes native Android permissions whenever the user returns from system settings.
   useEffect(() => {
@@ -68,22 +75,15 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerShown: false,
+              animation: 'fade',
               contentStyle: { backgroundColor: tokens.canvas },
             }}
           >
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="recorder"
-              options={{
-                presentation: 'fullScreenModal',
-                animation: 'slide_from_bottom',
-              }}
-            />
-            <Stack.Screen
-              name="flow/[id]"
-              options={{ animation: 'slide_from_right' }}
-            />
+            <Stack.Screen name="flow/[id]" />
+            <Stack.Screen name="runs" />
           </Stack>
+          <RecorderModal />
         </BottomSheetModalProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

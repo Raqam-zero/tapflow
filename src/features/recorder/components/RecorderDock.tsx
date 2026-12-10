@@ -1,9 +1,11 @@
 import { Check, CircleDot, Pause, Play, Trash2 } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PillButton } from '@/shared/components/PillButton';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { EngineMode } from '@/shared/types/flow';
 
 interface RecorderDockProps {
@@ -27,6 +29,7 @@ export function RecorderDock({
 }: RecorderDockProps) {
   const insets = useSafeAreaInsets();
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
 
   return (
     <View
@@ -34,7 +37,9 @@ export function RecorderDock({
       style={[styles.dock, { bottom: Math.max(insets.bottom, 14) + 6 }]}
     >
       <View
-        className="rounded-full bg-floating border border-floating-border p-2 flex-row items-center gap-2"
+        className={`rounded-full bg-floating border border-floating-border p-2 ${
+          isRTL ? 'flex-row-reverse' : 'flex-row'
+        } items-center gap-2`}
         style={tokens.isDark ? styles.darkShadow : styles.lightShadow}
       >
         {recordingState === 'idle' ? (
@@ -42,8 +47,8 @@ export function RecorderDock({
             <PillButton
               label={
                 mode === 'native_android'
-                  ? 'Launch Floating HUD & Record'
-                  : 'Start Recording'
+                  ? t('recorder.launchHud')
+                  : t('recorder.startRecording')
               }
               variant="primary"
               leftIcon={
@@ -54,21 +59,22 @@ export function RecorderDock({
           </View>
         ) : (
           <>
-            <Pressable
+            <ScalePressable
               accessibilityLabel={recordingState === 'paused' ? 'Resume' : 'Pause'}
               onPress={onPauseResume}
-              className="w-12 h-12 rounded-full bg-well items-center justify-center active:opacity-80"
+              scaleTo={0.92}
+              className="w-12 h-12 rounded-full bg-well items-center justify-center"
             >
               {recordingState === 'paused' ? (
                 <Play size={18} color={tokens.accentInk} fill={tokens.accentInk} />
               ) : (
                 <Pause size={18} color={tokens.ink} />
               )}
-            </Pressable>
+            </ScalePressable>
 
             <View className="flex-1">
               <PillButton
-                label={`Confirm (${stepCount})`}
+                label={t('recorder.confirmSteps', { count: stepCount })}
                 variant="primary"
                 disabled={stepCount === 0}
                 leftIcon={
@@ -78,13 +84,14 @@ export function RecorderDock({
               />
             </View>
 
-            <Pressable
+            <ScalePressable
               accessibilityLabel="Discard recording"
               onPress={onCancel}
-              className="w-12 h-12 rounded-full bg-danger-tint items-center justify-center active:opacity-80"
+              scaleTo={0.92}
+              className="w-12 h-12 rounded-full bg-danger-tint items-center justify-center"
             >
               <Trash2 size={18} color={tokens.danger} />
-            </Pressable>
+            </ScalePressable>
           </>
         )}
       </View>

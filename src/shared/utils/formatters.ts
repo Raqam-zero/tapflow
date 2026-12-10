@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { AutomationFlow } from '@/shared/types/flow';
 
 export function formatDurationMs(ms: number): string {
@@ -9,15 +10,15 @@ export function formatDurationMs(ms: number): string {
   return `${mins}m ${rem}s`;
 }
 
-export function formatRelativeTime(timestamp: number | null): string {
-  if (!timestamp) return 'Not run yet';
+export function formatRelativeTime(timestamp: number | null, t: TFunction): string {
+  if (!timestamp) return t('time.notRun');
   const diff = Date.now() - timestamp;
   const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return t('time.justNow');
+  if (mins < 60) return t('time.minutesAgo', { count: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (hours < 24) return t('time.hoursAgo', { count: hours });
+  return t('time.daysAgo', { count: Math.floor(hours / 24) });
 }
 
 export function computeFlowDurationMs(flow: AutomationFlow): number {

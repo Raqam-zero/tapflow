@@ -1,6 +1,6 @@
-import { Moon, Smartphone, Sun } from 'lucide-react-native';
+import { Languages, Moon, Smartphone, Sun } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { DefaultsFormCard } from '@/features/settings/components/DefaultsFormCard';
 import { PermissionsCard } from '@/features/settings/components/PermissionsCard';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
@@ -9,17 +9,22 @@ import {
   useFloatingHeaderOffset,
 } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n, type AppLanguage } from '@/shared/i18n';
 import { useRecorderStore } from '@/shared/store/useRecorderStore';
 import { useSettingsStore } from '@/shared/store/useSettingsStore';
 import type { ThemePreference } from '@/shared/types/flow';
 
 export function SettingsScreen() {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
   const topOffset = useFloatingHeaderOffset();
   const bottomOffset = useFloatingFooterOffset();
 
   const permissions = useRecorderStore((s) => s.permissions);
+  const language = useSettingsStore((s) => s.language);
+  const setLanguage = useSettingsStore((s) => s.setLanguage);
   const themePreference = useSettingsStore((s) => s.themePreference);
   const setThemePreference = useSettingsStore((s) => s.setThemePreference);
   const defaultSpeedMultiplier = useSettingsStore(
@@ -35,10 +40,18 @@ export function SettingsScreen() {
 
   const [savedNotice, setSavedNotice] = useState(false);
 
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
+
+  const languages: { key: AppLanguage; label: string }[] = [
+    { key: 'ar', label: t('settings.arabic') },
+    { key: 'en', label: t('settings.english') },
+  ];
+
   const themes: { key: ThemePreference; label: string }[] = [
-    { key: 'dark', label: 'Dark' },
-    { key: 'light', label: 'Light' },
-    { key: 'system', label: 'System' },
+    { key: 'dark', label: t('settings.dark') },
+    { key: 'light', label: t('settings.light') },
+    { key: 'system', label: t('settings.system') },
   ];
 
   return (
@@ -55,22 +68,61 @@ export function SettingsScreen() {
         <PermissionsCard permissions={permissions} />
 
         <View className="bg-card border border-border-subtle rounded-[24px] p-5 gap-3">
-          <Text className="text-[16px] font-bold text-ink">Appearance</Text>
-          <View className="flex-row gap-2">
-            {themes.map((t) => {
-              const active = themePreference === t.key;
-              const iconColor = active ? tokens.onAccent : tokens.inkSecondary;
+          <View className={`${rowDir} items-center gap-2`}>
+            <Languages size={18} color={tokens.ink} />
+            <Text className={`text-[16px] font-bold text-ink ${textAlign}`}>
+              {t('settings.languageTitle')}
+            </Text>
+          </View>
+          <View className={`${rowDir} gap-2`}>
+            {languages.map((item) => {
+              const active = language === item.key;
               return (
-                <Pressable
-                  key={t.key}
-                  onPress={() => setThemePreference(t.key)}
-                  className={`flex-1 h-11 rounded-full flex-row items-center justify-center gap-1.5 ${
+                <ScalePressable
+                  key={item.key}
+                  onPress={() => setLanguage(item.key)}
+                  scaleTo={0.95}
+                  containerClassName="flex-1"
+                  className={`h-11 rounded-full items-center justify-center ${
                     active ? 'bg-accent' : 'bg-well'
                   }`}
                 >
-                  {t.key === 'dark' ? (
+                  <Text
+                    className={`text-[14px] ${
+                      active
+                        ? 'font-bold text-on-accent'
+                        : 'font-medium text-ink-secondary'
+                    }`}
+                  >
+                    {item.label}
+                  </Text>
+                </ScalePressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View className="bg-card border border-border-subtle rounded-[24px] p-5 gap-3">
+          <Text className={`text-[16px] font-bold text-ink ${textAlign}`}>
+            {t('settings.appearanceTitle')}
+          </Text>
+          <View className={`${rowDir} gap-2`}>
+            {themes.map((item) => {
+              const active = themePreference === item.key;
+              const iconColor = active ? tokens.onAccent : tokens.inkSecondary;
+              return (
+                <ScalePressable
+                  key={item.key}
+                  onPress={() => setThemePreference(item.key)}
+                  scaleTo={0.95}
+                  containerClassName="flex-1"
+                  className={`h-11 rounded-full ${rowDir} items-center justify-center gap-1.5 ${
+                    active ? 'bg-accent' : 'bg-well'
+                  }`}
+                >
+                  {item.key === 'dark' ? (
                     <Moon size={15} color={iconColor} />
-                  ) : t.key === 'light' ? (
+                  ) : item.key === 'light' ? (
                     <Sun size={15} color={iconColor} />
                   ) : (
                     <Smartphone size={15} color={iconColor} />
@@ -82,9 +134,9 @@ export function SettingsScreen() {
                         : 'font-medium text-ink-secondary'
                     }`}
                   >
-                    {t.label}
+                    {item.label}
                   </Text>
-                </Pressable>
+                </ScalePressable>
               );
             })}
           </View>
@@ -107,13 +159,13 @@ export function SettingsScreen() {
 
         {savedNotice ? (
           <Text className="text-[13px] font-semibold text-accent-ink text-center">
-            Defaults saved
+            {t('settings.savedNotice')}
           </Text>
         ) : null}
       </ScrollView>
 
       <EdgeFadeShadows />
-      <FloatingHeader title="Settings" />
+      <FloatingHeader title={t('settings.title')} />
     </View>
   );
 }

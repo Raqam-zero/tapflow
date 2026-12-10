@@ -26,6 +26,7 @@ import {
 } from '@/shared/components/FloatingHeader';
 import { PillButton } from '@/shared/components/PillButton';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { SaveFlowValues } from '@/shared/schemas/flowSchemas';
 import { automationEngine } from '@/shared/services/automationEngine';
 import { useFlowStore } from '@/shared/store/useFlowStore';
@@ -46,6 +47,7 @@ export function FlowDetailScreen() {
 
   const insets = useSafeAreaInsets();
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
   const topOffset = useFloatingHeaderOffset();
 
   const flow = useFlowStore((s) => s.flows.find((f) => f.id === id));
@@ -83,21 +85,21 @@ export function FlowDetailScreen() {
   const initialEditValues = useMemo<SaveFlowValues>(
     () => ({
       name: flow?.name ?? '',
-      targetAppName: flow?.targetAppName ?? 'Device Screen',
+      targetAppName: flow?.targetAppName ?? t('recorder.defaultTargetApp'),
       speedMultiplier: flow?.playback.speedMultiplier ?? 1,
       repeatCount: flow?.playback.repeatCount ?? 1,
     }),
-    [flow]
+    [flow, t]
   );
 
   if (!flow) {
     return (
       <View className="flex-1 bg-canvas items-center justify-center px-6 gap-4">
         <Text className="text-[18px] font-bold text-ink">
-          Recording not found
+          {t('detail.notFound')}
         </Text>
         <PillButton
-          label="Back to Recordings"
+          label={t('detail.backToFlows')}
           variant="primary"
           fullWidth={false}
           compact
@@ -107,13 +109,17 @@ export function FlowDetailScreen() {
     );
   }
 
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const duration = formatDurationMs(computeFlowDurationMs(flow));
   const statusLabel = isActive
     ? playback.status === 'countdown'
-      ? `Starting in ${playback.countdownRemaining}s…`
+      ? t('detail.startingIn', { seconds: playback.countdownRemaining })
       : playback.status === 'paused'
-        ? 'Paused'
-        : `Step ${playback.currentStepIndex + 1}/${playback.totalSteps}`
+        ? t('detail.paused')
+        : t('detail.stepProgress', {
+            current: playback.currentStepIndex + 1,
+            total: playback.totalSteps,
+          })
     : `${flow.targetAppName} · ${flow.playback.speedMultiplier}× · ${
         flow.playback.repeatCount === 0 ? '∞' : `${flow.playback.repeatCount}×`
       } · ${duration}`;
@@ -129,7 +135,7 @@ export function FlowDetailScreen() {
       y: 0.5,
       screenWidth: 1080,
       screenHeight: 2400,
-      targetLabel: 'Delay 1.0s',
+      targetLabel: `${t('actions.wait')} 1.0s`,
     });
   };
 
@@ -153,17 +159,17 @@ export function FlowDetailScreen() {
               statusLabel={statusLabel}
             />
 
-            <View className="flex-row items-center justify-between px-0.5">
+            <View className={`${rowDir} items-center justify-between px-0.5`}>
               <Text className="text-[15px] font-bold text-ink">
-                Steps ({flow.actions.length})
+                {t('detail.stepsTitle', { count: flow.actions.length })}
               </Text>
               <Pressable
                 onPress={addWaitStep}
-                className="px-3 py-1.5 rounded-full bg-well flex-row items-center gap-1"
+                className={`px-3 py-1.5 rounded-full bg-well ${rowDir} items-center gap-1`}
               >
                 <Plus size={13} color={tokens.accentInk} />
                 <Text className="text-[12px] font-semibold text-ink">
-                  Add Delay
+                  {t('detail.addDelay')}
                 </Text>
               </Pressable>
             </View>
@@ -195,14 +201,14 @@ export function FlowDetailScreen() {
         rightSlot={
           <View className="flex-row items-center gap-1.5">
             <Pressable
-              accessibilityLabel="Edit recording info"
+              accessibilityLabel={t('recorder.editTitle')}
               onPress={() => editFlowRef.current?.present()}
-              className="w-10 h-10 rounded-full bg-well items-center justify-center"
+              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
             >
               <Pencil size={16} color={tokens.ink} />
             </Pressable>
             <Pressable
-              accessibilityLabel="Delete recording"
+              accessibilityLabel={t('flows.deleteRecording')}
               onPress={() => deleteSheetRef.current?.present()}
               className="w-10 h-10 rounded-full bg-danger-tint items-center justify-center"
             >
@@ -217,7 +223,7 @@ export function FlowDetailScreen() {
         style={[styles.dock, { bottom: Math.max(insets.bottom, 14) + 6 }]}
       >
         <View
-          className="rounded-full bg-floating border border-floating-border p-2 flex-row items-center gap-2"
+          className={`rounded-full bg-floating border border-floating-border p-2 ${rowDir} items-center gap-2`}
           style={tokens.isDark ? styles.darkShadow : styles.lightShadow}
         >
           {isActive &&
@@ -239,7 +245,7 @@ export function FlowDetailScreen() {
             </Pressable>
           ) : (
             <Pressable
-              accessibilityLabel="Replay options"
+              accessibilityLabel={t('detail.replayOptions')}
               onPress={() => playbackSheetRef.current?.present()}
               className="w-12 h-12 rounded-full bg-well items-center justify-center"
             >
@@ -249,7 +255,7 @@ export function FlowDetailScreen() {
 
           <View className="flex-1">
             <PillButton
-              label={isActive ? 'Stop Replay' : 'Replay Now'}
+              label={isActive ? t('detail.stopReplay') : t('detail.replayNow')}
               variant={isActive ? 'danger' : 'primary'}
               disabled={flow.actions.length === 0}
               leftIcon={
@@ -283,8 +289,8 @@ export function FlowDetailScreen() {
         sheetRef={editFlowRef}
         stepCount={flow.actions.length}
         initialValues={initialEditValues}
-        title="Edit Recording"
-        submitLabel="Save Changes"
+        title={t('recorder.editTitle')}
+        submitLabel={t('recorder.saveChanges')}
         onSubmit={(values) =>
           updateFlow(flow.id, {
             name: values.name,
@@ -315,9 +321,12 @@ export function FlowDetailScreen() {
 
       <ConfirmDeleteSheet
         sheetRef={deleteSheetRef}
-        title="Delete recording?"
-        description={`"${flow.name}" and its ${flow.actions.length} steps will be removed.`}
-        confirmLabel="Delete"
+        title={t('flows.deleteTitle')}
+        description={t('flows.deleteDesc', {
+          name: flow.name,
+          count: flow.actions.length,
+        })}
+        confirmLabel={t('flows.deleteConfirm')}
         onConfirm={() => {
           if (isActive) void automationEngine.stopPlayback();
           deleteFlow(flow.id);

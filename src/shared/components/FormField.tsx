@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 
 interface FormFieldProps extends Omit<TextInputProps, 'onChangeText'> {
   label: string;
@@ -19,6 +20,7 @@ export function FormField({
 }: FormFieldProps) {
   const [focused, setFocused] = useState(false);
   const tokens = useDesignTokens();
+  const { isRTL } = useAppI18n();
 
   const borderColor = error
     ? tokens.danger
@@ -28,7 +30,11 @@ export function FormField({
 
   return (
     <View className="gap-1.5">
-      <Text className="text-[13px] font-semibold text-ink-secondary">
+      <Text
+        className={`text-[13px] font-semibold text-ink-secondary ${
+          isRTL ? 'text-right' : 'text-left'
+        }`}
+      >
         {label}
       </Text>
       <View
@@ -42,12 +48,19 @@ export function FormField({
           onBlur={() => setFocused(false)}
           placeholderTextColor={tokens.inkMuted}
           selectionColor={tokens.accentStroke}
+          textAlign={isRTL ? 'right' : 'left'}
           className="flex-1 text-[14px] font-sans text-ink"
           {...rest}
         />
       </View>
       {error ? (
-        <Text className="text-[12px] font-medium text-danger">{error}</Text>
+        <Text
+          className={`text-[12px] font-medium text-danger ${
+            isRTL ? 'text-right' : 'text-left'
+          }`}
+        >
+          {error}
+        </Text>
       ) : null}
     </View>
   );
