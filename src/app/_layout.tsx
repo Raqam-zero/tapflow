@@ -11,8 +11,9 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
-import { AppState, StyleSheet } from 'react-native';
+import * as Updates from 'expo-updates';
+import React, { useEffect, useState } from 'react';
+import { AppState, Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Uniwind } from 'uniwind';
@@ -28,6 +29,9 @@ export default function RootLayout() {
   const tokens = useDesignTokens();
   const themePreference = useSettingsStore((s) => s.themePreference);
   const language = useSettingsStore((s) => s.language);
+  const [updatesReady, setUpdatesReady] = useState(
+    __DEV__ || Platform.OS === 'web' || !Updates.isEnabled
+  );
 
   const [fontsLoaded, fontError] = useFonts({
     Cairo_400Regular,
@@ -44,6 +48,35 @@ export default function RootLayout() {
     setI18nLanguage(language);
   }, [language]);
 
+  // Checks for and downloads any new OTA update before allowing the splash screen to hide.
+  useEffect(() => {
+    if (updatesReady) return;
+    let cancelled = false;
+
+    const checkAndApplyUpdate = async () => {
+      try {
+        const result = await Updates.checkForUpdateAsync();
+        if (result.isAvailable) {
+          const fetched = await Updates.fetchUpdateAsync();
+          if (fetched.isNew) {
+            await Updates.reloadAsync();
+            return;
+          }
+        }
+      } catch {
+        // Proceed with cached bundle if offline or update server is unreachable.
+      }
+      if (!cancelled) {
+        setUpdatesReady(true);
+      }
+    };
+
+    void checkAndApplyUpdate();
+    return () => {
+      cancelled = true;
+    };
+  }, [updatesReady]);
+
   // Refreshes native Android permissions whenever the user returns from system settings.
   useEffect(() => {
     automationEngine.registerNativeListeners();
@@ -57,13 +90,15 @@ export default function RootLayout() {
     return () => sub.remove();
   }, []);
 
+  const isAppReady = (fontsLoaded || Boolean(fontError)) && updatesReady;
+
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    if (isAppReady) {
       void SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [isAppReady]);
 
-  if (!fontsLoaded && !fontError) return null;
+  if (!isAppReady) return null;
 
   return (
     <GestureHandlerRootView
