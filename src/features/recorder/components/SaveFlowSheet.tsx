@@ -127,7 +127,11 @@ export function SaveFlowSheet({
                       containerClassName="flex-1"
                       onPress={() => onChange(spd)}
                       className={`h-10 rounded-full items-center justify-center ${
-                        active ? 'bg-accent' : 'bg-transparent'
+                        active
+                          ? 'bg-accent'
+                          : tokens.isDark
+                            ? 'bg-card'
+                            : 'bg-well'
                       }`}
                     >
                       <Text
@@ -165,7 +169,11 @@ export function SaveFlowSheet({
                       containerClassName="flex-1"
                       onPress={() => onChange(opt.value)}
                       className={`h-10 rounded-full items-center justify-center ${
-                        active ? 'bg-accent' : 'bg-transparent'
+                        active
+                          ? 'bg-accent'
+                          : tokens.isDark
+                            ? 'bg-card'
+                            : 'bg-well'
                       }`}
                     >
                       <Text
