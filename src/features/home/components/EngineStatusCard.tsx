@@ -1,6 +1,7 @@
 import { ShieldAlert, ShieldCheck } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { NativePermissionStatus } from '@/shared/types/flow';
@@ -22,11 +23,12 @@ export function EngineStatusCard({
     permissions.overlayEnabled;
 
   return (
-    <Pressable
+    <ScalePressable
       onPress={onConfigure}
+      scaleTo={0.98}
       className={`bg-card border border-border-subtle rounded-[22px] p-4 ${
         isRTL ? 'flex-row-reverse' : 'flex-row'
-      } items-center gap-3.5 active:opacity-85`}
+      } items-center gap-3.5`}
     >
       <View className="w-11 h-11 rounded-full bg-well items-center justify-center">
         {ready ? (
@@ -52,6 +54,6 @@ export function EngineStatusCard({
           {ready ? t('home.engineReadyDesc') : t('home.engineNeedsSetupDesc')}
         </Text>
       </View>
-    </Pressable>
+    </ScalePressable>
   );
 }

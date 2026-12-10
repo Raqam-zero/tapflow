@@ -7,7 +7,8 @@ import {
   Square,
 } from 'lucide-react-native';
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { AutomationFlow } from '@/shared/types/flow';
@@ -43,10 +44,12 @@ export function FlowGridCard({
   const textAlign = isRTL ? 'text-right' : 'text-left';
 
   return (
-    <Pressable
+    <ScalePressable
       onPress={onPress}
       onLongPress={onLongPress}
-      className={`flex-1 bg-card border rounded-[24px] p-5 m-1.5 min-h-[158px] justify-between active:opacity-85 ${
+      scaleTo={0.97}
+      containerClassName="flex-1"
+      className={`flex-1 bg-card border rounded-[24px] p-5 m-1.5 min-h-[158px] justify-between ${
         isPlaying ? 'border-accent-stroke' : 'border-border-subtle'
       }`}
     >
@@ -55,7 +58,7 @@ export function FlowGridCard({
           {getPrimaryIcon(flow, isPlaying ? tokens.accentInk : tokens.ink)}
         </View>
 
-        <Pressable
+        <ScalePressable
           accessibilityRole="button"
           accessibilityLabel={isPlaying ? t('flows.stop') : flow.name}
           onPress={() => {
@@ -65,6 +68,7 @@ export function FlowGridCard({
             onPlayPress();
           }}
           hitSlop={8}
+          scaleTo={0.9}
           className={`w-9 h-9 rounded-full items-center justify-center ${
             isPlaying ? 'bg-danger' : 'bg-well'
           }`}
@@ -74,7 +78,7 @@ export function FlowGridCard({
           ) : (
             <Play size={14} color={tokens.accentInk} fill={tokens.accentInk} />
           )}
-        </Pressable>
+        </ScalePressable>
       </View>
 
       <View className="mt-7">
@@ -91,6 +95,6 @@ export function FlowGridCard({
           {t('flows.stepsCount', { count: flow.actions.length })} · {duration}
         </Text>
       </View>
-    </Pressable>
+    </ScalePressable>
   );
 }

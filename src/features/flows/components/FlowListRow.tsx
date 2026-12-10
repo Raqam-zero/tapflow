@@ -8,7 +8,8 @@ import {
   Square,
 } from 'lucide-react-native';
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { AutomationFlow } from '@/shared/types/flow';
@@ -39,9 +40,10 @@ export function FlowListRow({
   const textAlign = isRTL ? 'text-right' : 'text-left';
 
   return (
-    <Pressable
+    <ScalePressable
       onPress={onPress}
-      className={`bg-card border rounded-[20px] px-4 py-3.5 mb-2.5 ${rowDir} items-center gap-3.5 active:opacity-85 ${
+      scaleTo={0.98}
+      className={`bg-card border rounded-[20px] px-4 py-3.5 mb-2.5 ${rowDir} items-center gap-3.5 ${
         isPlaying ? 'border-accent-stroke' : 'border-border-subtle'
       }`}
     >
@@ -68,7 +70,7 @@ export function FlowListRow({
         </Text>
       </View>
 
-      <Pressable
+      <ScalePressable
         accessibilityLabel={isPlaying ? t('flows.stop') : t('flows.run')}
         onPress={() => {
           if (Platform.OS !== 'web') {
@@ -77,6 +79,7 @@ export function FlowListRow({
           onPlayPress();
         }}
         hitSlop={6}
+        scaleTo={0.92}
         className={`h-9 px-3.5 rounded-full ${rowDir} items-center gap-1.5 ${
           isPlaying ? 'bg-danger' : 'bg-accent'
         }`}
@@ -93,16 +96,17 @@ export function FlowListRow({
         >
           {isPlaying ? t('flows.stop') : t('flows.run')}
         </Text>
-      </Pressable>
+      </ScalePressable>
 
-      <Pressable
+      <ScalePressable
         accessibilityLabel="More options"
         onPress={onMorePress}
         hitSlop={8}
+        scaleTo={0.9}
         className="w-8 h-8 rounded-full items-center justify-center"
       >
         <MoreHorizontal size={18} color={tokens.inkMuted} />
-      </Pressable>
-    </Pressable>
+      </ScalePressable>
+    </ScalePressable>
   );
 }

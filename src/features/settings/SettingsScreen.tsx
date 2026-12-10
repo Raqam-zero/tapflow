@@ -1,6 +1,6 @@
 import { Languages, Moon, Smartphone, Sun } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { DefaultsFormCard } from '@/features/settings/components/DefaultsFormCard';
 import { PermissionsCard } from '@/features/settings/components/PermissionsCard';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
@@ -9,6 +9,7 @@ import {
   useFloatingHeaderOffset,
 } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n, type AppLanguage } from '@/shared/i18n';
 import { useRecorderStore } from '@/shared/store/useRecorderStore';
@@ -77,10 +78,12 @@ export function SettingsScreen() {
             {languages.map((item) => {
               const active = language === item.key;
               return (
-                <Pressable
+                <ScalePressable
                   key={item.key}
                   onPress={() => setLanguage(item.key)}
-                  className={`flex-1 h-11 rounded-full items-center justify-center ${
+                  scaleTo={0.95}
+                  containerClassName="flex-1"
+                  className={`h-11 rounded-full items-center justify-center ${
                     active ? 'bg-accent' : 'bg-well'
                   }`}
                 >
@@ -93,7 +96,7 @@ export function SettingsScreen() {
                   >
                     {item.label}
                   </Text>
-                </Pressable>
+                </ScalePressable>
               );
             })}
           </View>
@@ -108,10 +111,12 @@ export function SettingsScreen() {
               const active = themePreference === item.key;
               const iconColor = active ? tokens.onAccent : tokens.inkSecondary;
               return (
-                <Pressable
+                <ScalePressable
                   key={item.key}
                   onPress={() => setThemePreference(item.key)}
-                  className={`flex-1 h-11 rounded-full ${rowDir} items-center justify-center gap-1.5 ${
+                  scaleTo={0.95}
+                  containerClassName="flex-1"
+                  className={`h-11 rounded-full ${rowDir} items-center justify-center gap-1.5 ${
                     active ? 'bg-accent' : 'bg-well'
                   }`}
                 >
@@ -131,7 +136,7 @@ export function SettingsScreen() {
                   >
                     {item.label}
                   </Text>
-                </Pressable>
+                </ScalePressable>
               );
             })}
           </View>

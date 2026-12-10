@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 
 type PillVariant = 'primary' | 'danger' | 'secondary' | 'ghost';
 
@@ -33,12 +34,12 @@ export function PillButton({
 
   const bgClass =
     variant === 'primary'
-      ? 'bg-accent active:bg-accent-pressed'
+      ? 'bg-accent'
       : variant === 'danger'
-        ? 'bg-danger active:opacity-85'
+        ? 'bg-danger'
         : variant === 'secondary'
-          ? 'bg-card border border-border-subtle active:opacity-80'
-          : 'bg-transparent active:opacity-70';
+          ? 'bg-card border border-border-subtle'
+          : 'bg-transparent';
 
   const textClass =
     variant === 'primary'
@@ -53,17 +54,19 @@ export function PillButton({
     variant === 'ghost' ? 'h-11' : compact ? 'h-10 px-4' : 'h-[52px] px-5';
 
   return (
-    <Pressable
+    <ScalePressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={handlePress}
+      scaleTo={0.96}
+      containerClassName={fullWidth ? 'w-full' : undefined}
       className={`rounded-full flex-row items-center justify-center gap-2 ${heightClass} ${
         fullWidth ? 'w-full' : ''
       } ${bgClass} ${disabled ? 'opacity-45' : ''}`}
     >
       {leftIcon ? <View>{leftIcon}</View> : null}
       <Text className={`text-[15px] font-semibold ${textClass}`}>{label}</Text>
-    </Pressable>
+    </ScalePressable>
   );
 }

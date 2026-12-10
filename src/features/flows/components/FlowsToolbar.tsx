@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { ArrowUpDown, LayoutGrid, List } from 'lucide-react-native';
 import React from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 
 export type SortOrder = 'recent' | 'runs' | 'name';
@@ -32,7 +33,7 @@ export function FlowsToolbar({
 
   return (
     <View className="flex-row items-center gap-2">
-      <Pressable
+      <ScalePressable
         accessibilityRole="button"
         accessibilityLabel={`Sort recordings (current: ${sortOrder})`}
         onPress={() => {
@@ -42,16 +43,18 @@ export function FlowsToolbar({
           onCycleSort();
         }}
         hitSlop={6}
-        className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center active:opacity-75"
+        scaleTo={0.92}
+        className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
       >
         <ArrowUpDown size={17} color={tokens.ink} strokeWidth={2} />
-      </Pressable>
+      </ScalePressable>
 
       <View className="h-10 rounded-full bg-well border border-border-subtle p-1 flex-row items-center gap-0.5">
-        <Pressable
+        <ScalePressable
           accessibilityRole="button"
           accessibilityLabel="Grid view"
           onPress={() => switchMode('grid')}
+          scaleTo={0.92}
           className={`w-10 h-8 rounded-full items-center justify-center ${
             viewMode === 'grid' ? 'bg-accent' : ''
           }`}
@@ -61,12 +64,13 @@ export function FlowsToolbar({
             color={viewMode === 'grid' ? tokens.onAccent : tokens.inkMuted}
             strokeWidth={2.2}
           />
-        </Pressable>
+        </ScalePressable>
 
-        <Pressable
+        <ScalePressable
           accessibilityRole="button"
           accessibilityLabel="List view"
           onPress={() => switchMode('list')}
+          scaleTo={0.92}
           className={`w-10 h-8 rounded-full items-center justify-center ${
             viewMode === 'list' ? 'bg-accent' : ''
           }`}
@@ -76,7 +80,7 @@ export function FlowsToolbar({
             color={viewMode === 'list' ? tokens.onAccent : tokens.inkMuted}
             strokeWidth={2.2}
           />
-        </Pressable>
+        </ScalePressable>
       </View>
     </View>
   );

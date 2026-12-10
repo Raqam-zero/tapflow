@@ -1,8 +1,9 @@
 import { Check, CircleDot, Pause, Play, Trash2 } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PillButton } from '@/shared/components/PillButton';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { EngineMode } from '@/shared/types/flow';
@@ -58,17 +59,18 @@ export function RecorderDock({
           </View>
         ) : (
           <>
-            <Pressable
+            <ScalePressable
               accessibilityLabel={recordingState === 'paused' ? 'Resume' : 'Pause'}
               onPress={onPauseResume}
-              className="w-12 h-12 rounded-full bg-well items-center justify-center active:opacity-80"
+              scaleTo={0.92}
+              className="w-12 h-12 rounded-full bg-well items-center justify-center"
             >
               {recordingState === 'paused' ? (
                 <Play size={18} color={tokens.accentInk} fill={tokens.accentInk} />
               ) : (
                 <Pause size={18} color={tokens.ink} />
               )}
-            </Pressable>
+            </ScalePressable>
 
             <View className="flex-1">
               <PillButton
@@ -82,13 +84,14 @@ export function RecorderDock({
               />
             </View>
 
-            <Pressable
+            <ScalePressable
               accessibilityLabel="Discard recording"
               onPress={onCancel}
-              className="w-12 h-12 rounded-full bg-danger-tint items-center justify-center active:opacity-80"
+              scaleTo={0.92}
+              className="w-12 h-12 rounded-full bg-danger-tint items-center justify-center"
             >
               <Trash2 size={18} color={tokens.danger} />
-            </Pressable>
+            </ScalePressable>
           </>
         )}
       </View>

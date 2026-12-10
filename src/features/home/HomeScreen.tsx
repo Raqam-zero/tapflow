@@ -8,12 +8,13 @@ import {
   Sun,
 } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { FlowGridCard } from '@/features/flows/components/FlowGridCard';
 import { EngineStatusCard } from '@/features/home/components/EngineStatusCard';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import { FloatingHeader } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import { automationEngine } from '@/shared/services/automationEngine';
@@ -56,26 +57,28 @@ export function HomeScreen() {
         title={t('home.title')}
         rightSlot={
           <View className="flex-row items-center gap-2">
-            <Pressable
+            <ScalePressable
               accessibilityLabel="Toggle theme"
               onPress={() => setThemePreference(tokens.isDark ? 'light' : 'dark')}
               hitSlop={6}
-              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center active:opacity-75"
+              scaleTo={0.92}
+              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
             >
               {tokens.isDark ? (
                 <Sun size={18} color={tokens.accentInk} />
               ) : (
                 <Moon size={18} color={tokens.ink} />
               )}
-            </Pressable>
-            <Pressable
+            </ScalePressable>
+            <ScalePressable
               accessibilityLabel={t('tabs.settings')}
               onPress={() => router.push('/(tabs)/settings')}
               hitSlop={6}
-              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center active:opacity-75"
+              scaleTo={0.92}
+              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
             >
               <Settings size={18} color={tokens.ink} />
-            </Pressable>
+            </ScalePressable>
           </View>
         }
       />
@@ -95,9 +98,11 @@ export function HomeScreen() {
         />
 
         <View className={`${rowDir} gap-3`}>
-          <Pressable
+          <ScalePressable
             onPress={() => router.push('/(tabs)/flows')}
-            className={`flex-1 bg-card border border-border-subtle rounded-[24px] p-5 min-h-[136px] justify-between ${alignItems} active:opacity-85`}
+            scaleTo={0.97}
+            containerClassName="flex-1"
+            className={`flex-1 bg-card border border-border-subtle rounded-[24px] p-5 min-h-[136px] justify-between ${alignItems}`}
           >
             <Layers size={26} color={tokens.ink} strokeWidth={2} />
             <View className="mt-6 w-full">
@@ -108,11 +113,13 @@ export function HomeScreen() {
                 {t('home.savedCount', { count: flows.length })}
               </Text>
             </View>
-          </Pressable>
+          </ScalePressable>
 
-          <Pressable
+          <ScalePressable
             onPress={() => router.push('/(tabs)/runs')}
-            className={`flex-1 bg-card border border-border-subtle rounded-[24px] p-5 min-h-[136px] justify-between ${alignItems} active:opacity-85`}
+            scaleTo={0.97}
+            containerClassName="flex-1"
+            className={`flex-1 bg-card border border-border-subtle rounded-[24px] p-5 min-h-[136px] justify-between ${alignItems}`}
           >
             <History size={26} color={tokens.ink} strokeWidth={2} />
             <View className="mt-6 w-full">
@@ -126,7 +133,7 @@ export function HomeScreen() {
                 })}
               </Text>
             </View>
-          </Pressable>
+          </ScalePressable>
         </View>
 
         {recentFlows.length > 0 ? (
@@ -135,11 +142,11 @@ export function HomeScreen() {
               <Text className="text-[16px] font-bold text-ink">
                 {t('home.quickRun')}
               </Text>
-              <Pressable onPress={() => router.push('/(tabs)/flows')} hitSlop={8}>
+              <ScalePressable onPress={() => router.push('/(tabs)/flows')} hitSlop={8} scaleTo={0.94}>
                 <Text className="text-[13px] font-semibold text-accent-ink">
                   {t('home.seeAll')}
                 </Text>
-              </Pressable>
+              </ScalePressable>
             </View>
 
             <View className="flex-row flex-wrap -mx-1.5">
@@ -163,15 +170,16 @@ export function HomeScreen() {
             </View>
           </View>
         ) : (
-          <Pressable
+          <ScalePressable
             onPress={openRecorder}
+            scaleTo={0.97}
             className={`bg-card border border-border-subtle rounded-[24px] p-5 ${rowDir} items-center gap-3`}
           >
             <Play size={22} color={tokens.accentInk} />
             <Text className={`text-[14px] font-semibold text-ink flex-1 ${textAlign}`}>
               {t('home.emptyQuickRun')}
             </Text>
-          </Pressable>
+          </ScalePressable>
         )}
       </ScrollView>
 

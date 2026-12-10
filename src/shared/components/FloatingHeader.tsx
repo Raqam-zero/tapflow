@@ -1,7 +1,8 @@
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 
@@ -48,12 +49,13 @@ export function FloatingHeader({
     >
       <View className={`${rowDir} items-center gap-3 flex-1`}>
         {leftAction ? (
-          <Pressable
+          <ScalePressable
             accessibilityRole="button"
             accessibilityLabel={leftAction === 'close' ? 'Close' : 'Back'}
             onPress={onLeftPress}
             hitSlop={8}
-            className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center active:opacity-75"
+            scaleTo={0.92}
+            className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
           >
             {leftAction === 'close' ? (
               <X size={18} color={tokens.ink} />
@@ -62,7 +64,7 @@ export function FloatingHeader({
             ) : (
               <ArrowLeft size={18} color={tokens.ink} />
             )}
-          </Pressable>
+          </ScalePressable>
         ) : null}
 
         <View className="flex-1">
@@ -87,13 +89,14 @@ export function FloatingHeader({
         {rightSlot}
 
         {onConfirmPress ? (
-          <Pressable
+          <ScalePressable
             accessibilityRole="button"
             accessibilityLabel="Confirm"
             disabled={confirmDisabled}
             onPress={onConfirmPress}
             hitSlop={8}
-            className={`w-10 h-10 rounded-full items-center justify-center active:opacity-80 ${
+            scaleTo={0.92}
+            className={`w-10 h-10 rounded-full items-center justify-center ${
               confirmDisabled ? 'bg-well opacity-45' : 'bg-accent'
             }`}
           >
@@ -102,7 +105,7 @@ export function FloatingHeader({
               color={confirmDisabled ? tokens.inkMuted : tokens.onAccent}
               strokeWidth={2.6}
             />
-          </Pressable>
+          </ScalePressable>
         ) : null}
       </View>
     </View>
