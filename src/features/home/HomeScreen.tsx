@@ -11,7 +11,6 @@ import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { FlowGridCard } from '@/features/flows/components/FlowGridCard';
 import { EngineStatusCard } from '@/features/home/components/EngineStatusCard';
-import { QuickRecordCard } from '@/features/home/components/QuickRecordCard';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import { FloatingHeader } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
@@ -90,8 +89,6 @@ export function HomeScreen() {
           gap: 14,
         }}
       >
-        <QuickRecordCard onStartRecord={openRecorder} />
-
         <EngineStatusCard
           permissions={permissions}
           onConfigure={() => router.push('/(tabs)/settings')}
