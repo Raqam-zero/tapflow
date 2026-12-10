@@ -1,0 +1,352 @@
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
+import { FlashList } from '@shopify/flash-list';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  SlidersHorizontal,
+  Square,
+  Trash2,
+} from 'lucide-react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EditStepSheet } from '@/features/flow-detail/components/EditStepSheet';
+import { PlaybackSheet } from '@/features/flow-detail/components/PlaybackSheet';
+import { ReplayCanvas } from '@/features/flow-detail/components/ReplayCanvas';
+import { StepRow } from '@/features/flow-detail/components/StepRow';
+import { SaveFlowSheet } from '@/features/recorder/components/SaveFlowSheet';
+import { ConfirmDeleteSheet } from '@/shared/components/ConfirmDeleteSheet';
+import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
+import {
+  FloatingHeader,
+  useFloatingHeaderOffset,
+} from '@/shared/components/FloatingHeader';
+import { PillButton } from '@/shared/components/PillButton';
+import { useDesignTokens } from '@/shared/constants/theme';
+import type { SaveFlowValues } from '@/shared/schemas/flowSchemas';
+import { automationEngine } from '@/shared/services/automationEngine';
+import { useFlowStore } from '@/shared/store/useFlowStore';
+import { useRecorderStore } from '@/shared/store/useRecorderStore';
+import type { FlowAction } from '@/shared/types/flow';
+import {
+  computeFlowDurationMs,
+  createActionId,
+  formatDurationMs,
+  getNowMs,
+} from '@/shared/utils/formatters';
+
+export function FlowDetailScreen() {
+  const { id, autoplay } = useLocalSearchParams<{
+    id: string;
+    autoplay?: string;
+  }>();
+
+  const insets = useSafeAreaInsets();
+  const tokens = useDesignTokens();
+  const topOffset = useFloatingHeaderOffset();
+
+  const flow = useFlowStore((s) => s.flows.find((f) => f.id === id));
+  const updateFlow = useFlowStore((s) => s.updateFlow);
+  const deleteFlow = useFlowStore((s) => s.deleteFlow);
+  const updateStep = useFlowStore((s) => s.updateStep);
+  const deleteStep = useFlowStore((s) => s.deleteStep);
+  const addStep = useFlowStore((s) => s.addStep);
+  const moveStep = useFlowStore((s) => s.moveStep);
+  const playback = useRecorderStore((s) => s.playback);
+
+  const [editingStep, setEditingStep] = useState<FlowAction | null>(null);
+  const autoPlayedRef = useRef(false);
+
+  const editFlowRef = useRef<BottomSheetModal>(null);
+  const playbackSheetRef = useRef<BottomSheetModal>(null);
+  const editStepRef = useRef<BottomSheetModal>(null);
+  const deleteSheetRef = useRef<BottomSheetModal>(null);
+
+  const isActive =
+    flow != null && playback.flowId === flow.id && playback.status !== 'idle';
+
+  useEffect(() => {
+    if (
+      autoplay === '1' &&
+      flow &&
+      !autoPlayedRef.current &&
+      playback.status === 'idle'
+    ) {
+      autoPlayedRef.current = true;
+      void automationEngine.playFlow(flow, { countdownSeconds: 1 });
+    }
+  }, [autoplay, flow, playback.status]);
+
+  const initialEditValues = useMemo<SaveFlowValues>(
+    () => ({
+      name: flow?.name ?? '',
+      targetAppName: flow?.targetAppName ?? 'Device Screen',
+      speedMultiplier: flow?.playback.speedMultiplier ?? 1,
+      repeatCount: flow?.playback.repeatCount ?? 1,
+    }),
+    [flow]
+  );
+
+  if (!flow) {
+    return (
+      <View className="flex-1 bg-canvas items-center justify-center px-6 gap-4">
+        <Text className="text-[18px] font-bold text-ink">
+          Recording not found
+        </Text>
+        <PillButton
+          label="Back to Recordings"
+          variant="primary"
+          fullWidth={false}
+          compact
+          onPress={() => router.replace('/(tabs)/flows')}
+        />
+      </View>
+    );
+  }
+
+  const duration = formatDurationMs(computeFlowDurationMs(flow));
+  const statusLabel = isActive
+    ? playback.status === 'countdown'
+      ? `Starting in ${playback.countdownRemaining}s…`
+      : playback.status === 'paused'
+        ? 'Paused'
+        : `Step ${playback.currentStepIndex + 1}/${playback.totalSteps}`
+    : `${flow.targetAppName} · ${flow.playback.speedMultiplier}× · ${
+        flow.playback.repeatCount === 0 ? '∞' : `${flow.playback.repeatCount}×`
+      } · ${duration}`;
+
+  const addWaitStep = () => {
+    addStep(flow.id, {
+      id: createActionId('wait'),
+      type: 'wait',
+      timestamp: getNowMs(),
+      delayMs: 200,
+      durationMs: 1000,
+      x: 0.5,
+      y: 0.5,
+      screenWidth: 1080,
+      screenHeight: 2400,
+      targetLabel: 'Delay 1.0s',
+    });
+  };
+
+  return (
+    <View className="flex-1 bg-canvas">
+      <FlashList
+        data={flow.actions}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingTop: topOffset,
+          paddingBottom: Math.max(insets.bottom, 16) + 104,
+          paddingHorizontal: 16,
+        }}
+        ListHeaderComponent={
+          <View className="gap-4 mb-4">
+            <ReplayCanvas
+              actions={flow.actions}
+              isPlaying={isActive && playback.status === 'playing'}
+              activeAction={isActive ? playback.activeAction : null}
+              statusLabel={statusLabel}
+            />
+
+            <View className="flex-row items-center justify-between px-0.5">
+              <Text className="text-[15px] font-bold text-ink">
+                Steps ({flow.actions.length})
+              </Text>
+              <Pressable
+                onPress={addWaitStep}
+                className="px-3 py-1.5 rounded-full bg-well flex-row items-center gap-1"
+              >
+                <Plus size={13} color={tokens.accentInk} />
+                <Text className="text-[12px] font-semibold text-ink">
+                  Add Delay
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        }
+        renderItem={({ item, index }) => (
+          <StepRow
+            step={item}
+            index={index}
+            total={flow.actions.length}
+            active={isActive && playback.activeAction?.id === item.id}
+            onEdit={() => {
+              setEditingStep(item);
+              editStepRef.current?.present();
+            }}
+            onDelete={() => deleteStep(flow.id, item.id)}
+            onMoveUp={() => moveStep(flow.id, item.id, 'up')}
+            onMoveDown={() => moveStep(flow.id, item.id, 'down')}
+          />
+        )}
+      />
+
+      <EdgeFadeShadows bottomHeight={120} />
+
+      <FloatingHeader
+        title={flow.name}
+        leftAction="back"
+        onLeftPress={() => router.back()}
+        rightSlot={
+          <View className="flex-row items-center gap-1.5">
+            <Pressable
+              accessibilityLabel="Edit recording info"
+              onPress={() => editFlowRef.current?.present()}
+              className="w-10 h-10 rounded-full bg-well items-center justify-center"
+            >
+              <Pencil size={16} color={tokens.ink} />
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Delete recording"
+              onPress={() => deleteSheetRef.current?.present()}
+              className="w-10 h-10 rounded-full bg-danger-tint items-center justify-center"
+            >
+              <Trash2 size={16} color={tokens.danger} />
+            </Pressable>
+          </View>
+        }
+      />
+
+      <View
+        pointerEvents="box-none"
+        style={[styles.dock, { bottom: Math.max(insets.bottom, 14) + 6 }]}
+      >
+        <View
+          className="rounded-full bg-floating border border-floating-border p-2 flex-row items-center gap-2"
+          style={tokens.isDark ? styles.darkShadow : styles.lightShadow}
+        >
+          {isActive &&
+          (playback.status === 'playing' || playback.status === 'paused') ? (
+            <Pressable
+              accessibilityLabel={playback.status === 'paused' ? 'Resume' : 'Pause'}
+              onPress={() =>
+                playback.status === 'paused'
+                  ? void automationEngine.resumePlayback()
+                  : void automationEngine.pausePlayback()
+              }
+              className="w-12 h-12 rounded-full bg-well items-center justify-center"
+            >
+              {playback.status === 'paused' ? (
+                <Play size={18} color={tokens.accentInk} fill={tokens.accentInk} />
+              ) : (
+                <Pause size={18} color={tokens.ink} />
+              )}
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityLabel="Replay options"
+              onPress={() => playbackSheetRef.current?.present()}
+              className="w-12 h-12 rounded-full bg-well items-center justify-center"
+            >
+              <SlidersHorizontal size={18} color={tokens.ink} />
+            </Pressable>
+          )}
+
+          <View className="flex-1">
+            <PillButton
+              label={isActive ? 'Stop Replay' : 'Replay Now'}
+              variant={isActive ? 'danger' : 'primary'}
+              disabled={flow.actions.length === 0}
+              leftIcon={
+                isActive ? (
+                  <Square
+                    size={14}
+                    color={tokens.onDanger}
+                    fill={tokens.onDanger}
+                  />
+                ) : (
+                  <Play
+                    size={16}
+                    color={tokens.onAccent}
+                    fill={tokens.onAccent}
+                  />
+                )
+              }
+              onPress={() => {
+                if (isActive) {
+                  void automationEngine.stopPlayback();
+                } else {
+                  void automationEngine.playFlow(flow);
+                }
+              }}
+            />
+          </View>
+        </View>
+      </View>
+
+      <SaveFlowSheet
+        sheetRef={editFlowRef}
+        stepCount={flow.actions.length}
+        initialValues={initialEditValues}
+        title="Edit Recording"
+        submitLabel="Save Changes"
+        onSubmit={(values) =>
+          updateFlow(flow.id, {
+            name: values.name,
+            targetAppName: values.targetAppName,
+            playback: {
+              ...flow.playback,
+              speedMultiplier: values.speedMultiplier,
+              repeatCount: values.repeatCount,
+            },
+          })
+        }
+      />
+
+      <PlaybackSheet
+        sheetRef={playbackSheetRef}
+        initialConfig={flow.playback}
+        onStart={(values) => {
+          updateFlow(flow.id, { playback: values });
+          void automationEngine.playFlow(flow, values);
+        }}
+      />
+
+      <EditStepSheet
+        sheetRef={editStepRef}
+        step={editingStep}
+        onSave={(stepId, patch) => updateStep(flow.id, stepId, patch)}
+      />
+
+      <ConfirmDeleteSheet
+        sheetRef={deleteSheetRef}
+        title="Delete recording?"
+        description={`"${flow.name}" and its ${flow.actions.length} steps will be removed.`}
+        confirmLabel="Delete"
+        onConfirm={() => {
+          if (isActive) void automationEngine.stopPlayback();
+          deleteFlow(flow.id);
+          router.replace('/(tabs)/flows');
+        }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  dock: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    zIndex: 30,
+  },
+  lightShadow: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  darkShadow: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.55,
+    shadowRadius: 22,
+    elevation: 12,
+  },
+});

@@ -3,10 +3,8 @@ import '../global.css';
 import {
   Inter_400Regular,
   Inter_500Medium,
-  Inter_500Medium_Italic,
   Inter_600SemiBold,
   Inter_700Bold,
-  Inter_700Bold_Italic,
   useFonts,
 } from '@expo-google-fonts/inter';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
@@ -18,9 +16,9 @@ import { AppState, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Uniwind } from 'uniwind';
-import { useDesignTokens } from '@/constants/theme';
-import { automationEngine } from '@/services/automationEngine';
-import { useSettingsStore } from '@/store/useSettingsStore';
+import { useDesignTokens } from '@/shared/constants/theme';
+import { automationEngine } from '@/shared/services/automationEngine';
+import { useSettingsStore } from '@/shared/store/useSettingsStore';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -31,27 +29,25 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
-    Inter_500Medium_Italic,
     Inter_600SemiBold,
     Inter_700Bold,
-    Inter_700Bold_Italic,
   });
 
   useEffect(() => {
     Uniwind.setTheme(themePreference);
   }, [themePreference]);
 
+  // Refreshes native Android permissions whenever the user returns from system settings.
   useEffect(() => {
     automationEngine.registerNativeListeners();
     void automationEngine.refreshPermissions();
 
-    const subscription = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') {
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') {
         void automationEngine.refreshPermissions();
       }
     });
-
-    return () => subscription.remove();
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {
@@ -60,9 +56,7 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <GestureHandlerRootView
@@ -75,7 +69,6 @@ export default function RootLayout() {
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: tokens.canvas },
-              animation: 'fade_from_bottom',
             }}
           >
             <Stack.Screen name="(tabs)" />
@@ -87,16 +80,8 @@ export default function RootLayout() {
               }}
             />
             <Stack.Screen
-              name="wizard"
-              options={{
-                animation: 'slide_from_right',
-              }}
-            />
-            <Stack.Screen
               name="flow/[id]"
-              options={{
-                animation: 'slide_from_right',
-              }}
+              options={{ animation: 'slide_from_right' }}
             />
           </Stack>
         </BottomSheetModalProvider>

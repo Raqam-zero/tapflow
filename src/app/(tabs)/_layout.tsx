@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
-import { useDesignTokens } from '@/constants/theme';
+import { FloatingTabBar } from '@/shared/components/FloatingTabBar';
+import { useDesignTokens } from '@/shared/constants/theme';
 
 export default function TabsLayout() {
   const tokens = useDesignTokens();
@@ -15,8 +15,8 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="flows" options={{ title: 'Flows' }} />
-      <Tabs.Screen name="analytics" options={{ title: 'Insights' }} />
+      <Tabs.Screen name="flows" options={{ title: 'Recordings' }} />
+      <Tabs.Screen name="runs" options={{ title: 'History' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );

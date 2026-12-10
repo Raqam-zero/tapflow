@@ -1,0 +1,241 @@
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Check } from 'lucide-react-native';
+import React, { useEffect } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Pressable, Text, View } from 'react-native';
+import { DetachedSheet } from '@/shared/components/DetachedSheet';
+import { FormField } from '@/shared/components/FormField';
+import { PillButton } from '@/shared/components/PillButton';
+import { ACTION_LABELS, useDesignTokens } from '@/shared/constants/theme';
+import {
+  editStepSchema,
+  type EditStepValues,
+} from '@/shared/schemas/flowSchemas';
+import type { ActionType, FlowAction } from '@/shared/types/flow';
+
+interface EditStepSheetProps {
+  sheetRef: React.RefObject<BottomSheetModal | null>;
+  step: FlowAction | null;
+  onSave: (stepId: string, patch: Partial<FlowAction>) => void;
+}
+
+const STEP_TYPES: ActionType[] = [
+  'tap',
+  'double_tap',
+  'long_press',
+  'swipe',
+  'app_launch',
+  'wait',
+  'back',
+];
+
+export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
+  const tokens = useDesignTokens();
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<EditStepValues>({
+    resolver: zodResolver(editStepSchema),
+    defaultValues: {
+      type: 'tap',
+      targetLabel: 'Tap',
+      delayMs: 350,
+      durationMs: 90,
+      xPercent: 50,
+      yPercent: 50,
+      endXPercent: 50,
+      endYPercent: 30,
+      textValue: '',
+    },
+  });
+
+  const currentType = useWatch({ control, name: 'type' });
+
+  useEffect(() => {
+    if (!step) return;
+    reset({
+      type: step.type,
+      targetLabel: step.targetLabel ?? ACTION_LABELS[step.type],
+      delayMs: Math.round(step.delayMs),
+      durationMs: Math.round(step.durationMs),
+      xPercent: Math.round(step.x * 100),
+      yPercent: Math.round(step.y * 100),
+      endXPercent: step.endX != null ? Math.round(step.endX * 100) : 50,
+      endYPercent: step.endY != null ? Math.round(step.endY * 100) : 30,
+      textValue: step.textValue ?? '',
+    });
+  }, [step, reset]);
+
+  const submit = (values: EditStepValues) => {
+    if (!step) return;
+    sheetRef.current?.dismiss();
+    onSave(step.id, {
+      type: values.type,
+      targetLabel: values.targetLabel,
+      delayMs: values.delayMs,
+      durationMs: values.durationMs,
+      x: values.xPercent / 100,
+      y: values.yPercent / 100,
+      endX:
+        values.type === 'swipe' && values.endXPercent != null
+          ? values.endXPercent / 100
+          : null,
+      endY:
+        values.type === 'swipe' && values.endYPercent != null
+          ? values.endYPercent / 100
+          : null,
+    });
+  };
+
+  return (
+    <DetachedSheet sheetRef={sheetRef} scrollable>
+      <View className="gap-4">
+        <Text className="text-[18px] font-bold text-ink">Edit Step</Text>
+
+        <Controller
+          control={control}
+          name="type"
+          render={({ field: { value, onChange } }) => (
+            <View className="flex-row flex-wrap gap-2">
+              {STEP_TYPES.map((t) => {
+                const active = value === t;
+                return (
+                  <Pressable
+                    key={t}
+                    onPress={() => onChange(t)}
+                    className={`h-9 px-3.5 rounded-full items-center justify-center ${
+                      active
+                        ? 'bg-accent'
+                        : 'bg-card border border-border-subtle'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[12px] ${
+                        active
+                          ? 'font-semibold text-on-accent'
+                          : 'font-medium text-ink-secondary'
+                      }`}
+                    >
+                      {ACTION_LABELS[t]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="targetLabel"
+          render={({ field: { value, onChange } }) => (
+            <FormField
+              label="Label"
+              value={value}
+              onChangeText={onChange}
+              error={errors.targetLabel?.message}
+            />
+          )}
+        />
+
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Controller
+              control={control}
+              name="delayMs"
+              render={({ field: { value, onChange } }) => (
+                <FormField
+                  label="Delay Before (ms)"
+                  keyboardType="numeric"
+                  value={String(value)}
+                  onChangeText={(txt) => {
+                    const n = parseInt(txt.replace(/[^0-9]/g, ''), 10);
+                    onChange(Number.isNaN(n) ? 0 : n);
+                  }}
+                  error={errors.delayMs?.message}
+                />
+              )}
+            />
+          </View>
+          <View className="flex-1">
+            <Controller
+              control={control}
+              name="durationMs"
+              render={({ field: { value, onChange } }) => (
+                <FormField
+                  label="Duration (ms)"
+                  keyboardType="numeric"
+                  value={String(value)}
+                  onChangeText={(txt) => {
+                    const n = parseInt(txt.replace(/[^0-9]/g, ''), 10);
+                    onChange(Number.isNaN(n) ? 0 : n);
+                  }}
+                  error={errors.durationMs?.message}
+                />
+              )}
+            />
+          </View>
+        </View>
+
+        {currentType !== 'wait' && currentType !== 'back' ? (
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Controller
+                control={control}
+                name="xPercent"
+                render={({ field: { value, onChange } }) => (
+                  <FormField
+                    label="X (%)"
+                    keyboardType="numeric"
+                    value={String(value)}
+                    onChangeText={(txt) => {
+                      const n = parseInt(txt.replace(/[^0-9]/g, ''), 10);
+                      onChange(Number.isNaN(n) ? 0 : Math.min(100, n));
+                    }}
+                  />
+                )}
+              />
+            </View>
+            <View className="flex-1">
+              <Controller
+                control={control}
+                name="yPercent"
+                render={({ field: { value, onChange } }) => (
+                  <FormField
+                    label="Y (%)"
+                    keyboardType="numeric"
+                    value={String(value)}
+                    onChangeText={(txt) => {
+                      const n = parseInt(txt.replace(/[^0-9]/g, ''), 10);
+                      onChange(Number.isNaN(n) ? 0 : Math.min(100, n));
+                    }}
+                  />
+                )}
+              />
+            </View>
+          </View>
+        ) : null}
+
+        <View className="gap-2 pt-1">
+          <PillButton
+            label="Save Step"
+            variant="primary"
+            leftIcon={<Check size={17} color={tokens.onAccent} strokeWidth={2.5} />}
+            onPress={() => {
+              void handleSubmit(submit)();
+            }}
+          />
+          <PillButton
+            label="Cancel"
+            variant="ghost"
+            onPress={() => sheetRef.current?.dismiss()}
+          />
+        </View>
+      </View>
+    </DetachedSheet>
+  );
+}
