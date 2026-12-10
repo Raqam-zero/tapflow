@@ -20,6 +20,7 @@ export const saveFlowSchema = z.object({
     .min(2, 'Enter at least 2 characters')
     .max(48, 'Maximum 48 characters'),
   targetAppName: z.string().trim().min(1, 'Target app is required').max(40),
+  targetPackageName: z.string().trim().optional(),
   speedMultiplier: z.number().min(0.5).max(3),
   repeatCount: z.number().int().min(0).max(99),
 });

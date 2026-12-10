@@ -73,12 +73,14 @@ export function RecorderModal() {
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<SaveFlowValues>({
     resolver: zodResolver(saveFlowSchema),
     defaultValues: {
       name: t('recorder.defaultFlowName'),
       targetAppName: t('recorder.defaultTargetApp'),
+      targetPackageName: '',
       speedMultiplier: defaultSpeed,
       repeatCount: 1,
     },
@@ -92,6 +94,7 @@ export function RecorderModal() {
       reset({
         name: firstApp?.appName ?? t('recorder.defaultFlowName'),
         targetAppName: firstApp?.appName ?? t('recorder.defaultTargetApp'),
+        targetPackageName: firstApp?.packageName ?? '',
         speedMultiplier: defaultSpeed,
         repeatCount: 1,
       });
@@ -113,6 +116,7 @@ export function RecorderModal() {
       reset({
         name: t('recorder.defaultFlowName'),
         targetAppName: t('recorder.defaultTargetApp'),
+        targetPackageName: '',
         speedMultiplier: defaultSpeed,
         repeatCount: 1,
       });
@@ -143,14 +147,44 @@ export function RecorderModal() {
       recordingState !== 'idle'
         ? await automationEngine.confirmRecording()
         : draftActions;
-    const stepsToSave = captured.length > 0 ? captured : draftActions;
-    if (stepsToSave.length === 0) return;
+    const rawSteps = captured.length > 0 ? captured : draftActions;
+    if (rawSteps.length === 0) return;
 
-    const firstLaunch = stepsToSave.find((a) => a.type === 'app_launch');
+    const firstLaunch = rawSteps.find((a) => a.type === 'app_launch');
+    const resolvedPackage =
+      values.targetPackageName ||
+      firstLaunch?.packageName ||
+      'com.tapflow.custom';
+
+    // Automatically prepend an app_launch step if the user picked an installed app.
+    const needsLaunchPrefix =
+      resolvedPackage !== 'com.tapflow.custom' &&
+      rawSteps[0]?.packageName !== resolvedPackage;
+
+    const stepsToSave = needsLaunchPrefix
+      ? [
+          {
+            id: createActionId('launch'),
+            type: 'app_launch' as const,
+            timestamp: getNowMs(),
+            delayMs: 250,
+            durationMs: 400,
+            x: 0.5,
+            y: 0.5,
+            screenWidth: 1080,
+            screenHeight: 2400,
+            packageName: resolvedPackage,
+            appName: values.targetAppName,
+            targetLabel: `${t('actions.app_launch')} ${values.targetAppName}`,
+          },
+          ...rawSteps,
+        ]
+      : rawSteps;
+
     const created = addFlow({
       name: values.name,
       targetAppName: values.targetAppName,
-      targetPackageName: firstLaunch?.packageName ?? 'com.tapflow.custom',
+      targetPackageName: resolvedPackage,
       actions: stepsToSave,
       playback: {
         speedMultiplier: values.speedMultiplier,
@@ -297,7 +331,11 @@ export function RecorderModal() {
               />
             )}
 
-            <RecorderDetailsForm control={control} errors={errors} />
+            <RecorderDetailsForm
+              control={control}
+              errors={errors}
+              setValue={setValue}
+            />
 
             <CapturedStepsCard
               steps={draftActions}

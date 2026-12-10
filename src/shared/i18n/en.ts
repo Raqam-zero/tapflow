@@ -72,6 +72,10 @@ export const en = {
     repeatLabel: 'Repeat',
     defaultFlowName: 'New Recording',
     defaultTargetApp: 'Device Screen',
+    chooseApp: 'Choose App',
+    selectTargetApp: 'Tap to choose an installed app',
+    searchApps: 'Search apps…',
+    noAppsFound: 'No matching apps found',
   },
   detail: {
     notFound: 'Recording not found',

@@ -72,6 +72,10 @@ export const ar = {
     repeatLabel: 'التكرار',
     defaultFlowName: 'تسجيل جديد',
     defaultTargetApp: 'شاشة الهاتف',
+    chooseApp: 'اختر التطبيق',
+    selectTargetApp: 'اضغط لاختيار تطبيق من الهاتف',
+    searchApps: 'ابحث عن تطبيق…',
+    noAppsFound: 'لم يتم العثور على تطبيقات مطابقة',
   },
   detail: {
     notFound: 'التسجيل غير موجود',

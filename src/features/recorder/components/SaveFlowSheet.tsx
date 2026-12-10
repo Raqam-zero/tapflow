@@ -1,9 +1,10 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check } from 'lucide-react-native';
-import React, { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Check, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Text, View } from 'react-native';
+import { AppPickerModal } from '@/shared/components/AppPickerModal';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
 import { FormField } from '@/shared/components/FormField';
 import { PillButton } from '@/shared/components/PillButton';
@@ -44,16 +45,21 @@ export function SaveFlowSheet({
 }: SaveFlowSheetProps) {
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const {
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<SaveFlowValues>({
     resolver: zodResolver(saveFlowSchema),
     defaultValues: initialValues,
   });
+
+  const targetAppName = useWatch({ control, name: 'targetAppName' });
+  const targetPackageName = useWatch({ control, name: 'targetPackageName' });
 
   useEffect(() => {
     reset(initialValues);
@@ -95,19 +101,41 @@ export function SaveFlowSheet({
           )}
         />
 
-        <Controller
-          control={control}
-          name="targetAppName"
-          render={({ field: { value, onChange } }) => (
-            <FormField
-              label={t('recorder.targetAppLabel')}
-              placeholder={t('recorder.targetAppPlaceholder')}
-              value={value}
-              onChangeText={onChange}
-              error={errors.targetAppName?.message}
-            />
-          )}
-        />
+        <View className="gap-1.5">
+          <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
+            {t('recorder.targetAppLabel')}
+          </Text>
+          <ScalePressable
+            scaleTo={0.98}
+            onPress={() => setPickerOpen(true)}
+            className={`${rowDir} items-center gap-3 rounded-[14px] px-3.5 min-h-[50px] py-2 ${
+              tokens.isDark ? 'bg-card' : 'bg-well'
+            }`}
+          >
+            <Smartphone size={18} color={tokens.accentInk} />
+            <View className="flex-1">
+              <Text
+                numberOfLines={1}
+                className={`text-[14px] font-semibold text-ink ${textAlign}`}
+              >
+                {targetAppName || t('recorder.selectTargetApp')}
+              </Text>
+              {targetPackageName && targetPackageName !== 'com.tapflow.custom' ? (
+                <Text
+                  numberOfLines={1}
+                  className={`text-[11px] font-sans text-ink-muted ${textAlign}`}
+                >
+                  {targetPackageName}
+                </Text>
+              ) : null}
+            </View>
+            {isRTL ? (
+              <ChevronLeft size={18} color={tokens.inkMuted} />
+            ) : (
+              <ChevronRight size={18} color={tokens.inkMuted} />
+            )}
+          </ScalePressable>
+        </View>
 
         <View className="gap-2">
           <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
@@ -209,6 +237,16 @@ export function SaveFlowSheet({
           />
         </View>
       </View>
+
+      <AppPickerModal
+        visible={pickerOpen}
+        selectedPackageName={targetPackageName}
+        onSelect={(app) => {
+          setValue('targetAppName', app.appName, { shouldValidate: true });
+          setValue('targetPackageName', app.packageName);
+        }}
+        onClose={() => setPickerOpen(false)}
+      />
     </DetachedSheet>
   );
 }

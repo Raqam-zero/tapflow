@@ -88,6 +88,7 @@ export function FlowDetailScreen() {
     () => ({
       name: flow?.name ?? '',
       targetAppName: flow?.targetAppName ?? t('recorder.defaultTargetApp'),
+      targetPackageName: flow?.targetPackageName ?? '',
       speedMultiplier: flow?.playback.speedMultiplier ?? 1,
       repeatCount: flow?.playback.repeatCount ?? 1,
     }),
@@ -313,6 +314,8 @@ export function FlowDetailScreen() {
           updateFlow(flow.id, {
             name: values.name,
             targetAppName: values.targetAppName,
+            targetPackageName:
+              values.targetPackageName || flow.targetPackageName,
             playback: {
               ...flow.playback,
               speedMultiplier: values.speedMultiplier,
