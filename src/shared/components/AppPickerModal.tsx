@@ -3,6 +3,7 @@ import { Check, Search, Smartphone, X } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   StyleSheet,
   Text,
@@ -178,16 +179,24 @@ export function AppPickerModal({
                       selected ? 'bg-accent-tint' : 'bg-card'
                     }`}
                   >
-                    <View
-                      className={`w-10 h-10 rounded-[12px] items-center justify-center ${
-                        selected ? 'bg-accent' : 'bg-well'
-                      }`}
-                    >
-                      <Smartphone
-                        size={18}
-                        color={selected ? tokens.onAccent : tokens.ink}
+                    {item.iconUri ? (
+                      <Image
+                        source={{ uri: item.iconUri }}
+                        className="w-10 h-10 rounded-[12px]"
+                        resizeMode="cover"
                       />
-                    </View>
+                    ) : (
+                      <View
+                        className={`w-10 h-10 rounded-[12px] items-center justify-center ${
+                          selected ? 'bg-accent' : 'bg-well'
+                        }`}
+                      >
+                        <Smartphone
+                          size={18}
+                          color={selected ? tokens.onAccent : tokens.ink}
+                        />
+                      </View>
+                    )}
 
                     <View className="flex-1">
                       <Text

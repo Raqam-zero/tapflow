@@ -2,13 +2,18 @@ package com.raqamzero.tapflow.accessibility
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.TextUtils
+import android.util.Base64
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.ByteArrayOutputStream
 
 class TapFlowAccessibilityModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -70,7 +75,7 @@ class TapFlowAccessibilityModule : Module() {
     }
 
     AsyncFunction("getInstalledApps") {
-      val context = appContext.reactContext ?: return@AsyncFunction emptyList<Map<String, String>>()
+      val context = appContext.reactContext ?: return@AsyncFunction emptyList<Map<String, Any?>>()
       val pm = context.packageManager
       val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
         addCategory(Intent.CATEGORY_LAUNCHER)
@@ -81,10 +86,11 @@ class TapFlowAccessibilityModule : Module() {
           val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
           if (pkg == context.packageName) return@mapNotNull null
           val label = info.loadLabel(pm)?.toString() ?: pkg
-          mapOf("packageName" to pkg, "appName" to label)
+          val iconUri = runCatching { drawableToDataUri(info.loadIcon(pm)) }.getOrNull()
+          mapOf("packageName" to pkg, "appName" to label, "iconUri" to iconUri)
         }
         .distinctBy { it["packageName"] }
-        .sortedBy { it["appName"]?.lowercase() }
+        .sortedBy { (it["appName"] as? String)?.lowercase() }
     }
 
     AsyncFunction("startRecording") { minimizeApp: Boolean ->
@@ -194,5 +200,18 @@ class TapFlowAccessibilityModule : Module() {
       }
     }
     return false
+  }
+
+  private fun drawableToDataUri(drawable: Drawable): String {
+    val size = 96
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    drawable.setBounds(0, 0, size, size)
+    drawable.draw(canvas)
+    val stream = ByteArrayOutputStream()
+    bitmap.compress(Bitmap.CompressFormat.PNG, 85, stream)
+    bitmap.recycle()
+    val encoded = Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+    return "data:image/png;base64,$encoded"
   }
 }

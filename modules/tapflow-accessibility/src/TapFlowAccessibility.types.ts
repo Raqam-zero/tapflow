@@ -38,6 +38,7 @@ export interface NativePermissionStatus {
 export interface InstalledAppInfo {
   packageName: string;
   appName: string;
+  iconUri?: string | null;
 }
 
 export interface NativePlaybackOptions {

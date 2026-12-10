@@ -7,7 +7,7 @@ import {
   type FieldErrors,
   type UseFormSetValue,
 } from 'react-hook-form';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { AppPickerModal } from '@/shared/components/AppPickerModal';
 import { FormField } from '@/shared/components/FormField';
 import { ScalePressable } from '@/shared/components/ScalePressable';
@@ -37,6 +37,7 @@ export function RecorderDetailsForm({
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [selectedIconUri, setSelectedIconUri] = useState<string | null>(null);
 
   const targetAppName = useWatch({ control, name: 'targetAppName' });
   const targetPackageName = useWatch({ control, name: 'targetPackageName' });
@@ -69,7 +70,15 @@ export function RecorderDetailsForm({
           onPress={() => setPickerOpen(true)}
           className={`${rowDir} items-center gap-3 rounded-[14px] bg-well px-3.5 min-h-[50px] py-2`}
         >
-          <Smartphone size={18} color={tokens.accentInk} />
+          {selectedIconUri ? (
+            <Image
+              source={{ uri: selectedIconUri }}
+              className="w-7 h-7 rounded-[8px]"
+              resizeMode="cover"
+            />
+          ) : (
+            <Smartphone size={18} color={tokens.accentInk} />
+          )}
           <View className="flex-1">
             <Text
               numberOfLines={1}
@@ -181,6 +190,7 @@ export function RecorderDetailsForm({
         onSelect={(app) => {
           setValue('targetAppName', app.appName, { shouldValidate: true });
           setValue('targetPackageName', app.packageName);
+          setSelectedIconUri(app.iconUri ?? null);
         }}
         onClose={() => setPickerOpen(false)}
       />
