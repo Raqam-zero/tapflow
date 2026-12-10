@@ -3,10 +3,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Check } from 'lucide-react-native';
 import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
 import { FormField } from '@/shared/components/FormField';
 import { PillButton } from '@/shared/components/PillButton';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import {
@@ -120,13 +121,13 @@ export function SaveFlowSheet({
                 {SPEEDS.map((spd) => {
                   const active = value === spd;
                   return (
-                    <Pressable
+                    <ScalePressable
                       key={spd}
+                      scaleTo={0.94}
+                      containerClassName="flex-1"
                       onPress={() => onChange(spd)}
-                      className={`flex-1 h-10 rounded-full items-center justify-center ${
-                        active
-                          ? 'bg-accent'
-                          : 'bg-card border border-border-subtle'
+                      className={`h-10 rounded-full items-center justify-center ${
+                        active ? 'bg-accent' : 'bg-transparent'
                       }`}
                     >
                       <Text
@@ -138,7 +139,7 @@ export function SaveFlowSheet({
                       >
                         {spd}×
                       </Text>
-                    </Pressable>
+                    </ScalePressable>
                   );
                 })}
               </View>
@@ -158,13 +159,13 @@ export function SaveFlowSheet({
                 {REPEATS.map((opt) => {
                   const active = value === opt.value;
                   return (
-                    <Pressable
+                    <ScalePressable
                       key={opt.value}
+                      scaleTo={0.94}
+                      containerClassName="flex-1"
                       onPress={() => onChange(opt.value)}
-                      className={`flex-1 h-10 rounded-full items-center justify-center ${
-                        active
-                          ? 'bg-accent'
-                          : 'bg-card border border-border-subtle'
+                      className={`h-10 rounded-full items-center justify-center ${
+                        active ? 'bg-accent' : 'bg-transparent'
                       }`}
                     >
                       <Text
@@ -176,7 +177,7 @@ export function SaveFlowSheet({
                       >
                         {opt.label}
                       </Text>
-                    </Pressable>
+                    </ScalePressable>
                   );
                 })}
               </View>

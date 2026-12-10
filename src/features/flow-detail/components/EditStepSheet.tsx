@@ -3,10 +3,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Check } from 'lucide-react-native';
 import React, { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
 import { FormField } from '@/shared/components/FormField';
 import { PillButton } from '@/shared/components/PillButton';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import {
@@ -110,13 +111,12 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
               {STEP_TYPES.map((typeItem) => {
                 const active = value === typeItem;
                 return (
-                  <Pressable
+                  <ScalePressable
                     key={typeItem}
+                    scaleTo={0.94}
                     onPress={() => onChange(typeItem)}
                     className={`h-9 px-3.5 rounded-full items-center justify-center ${
-                      active
-                        ? 'bg-accent'
-                        : 'bg-card border border-border-subtle'
+                      active ? 'bg-accent' : 'bg-transparent'
                     }`}
                   >
                     <Text
@@ -128,7 +128,7 @@ export function EditStepSheet({ sheetRef, step, onSave }: EditStepSheetProps) {
                     >
                       {t(`actions.${typeItem}`)}
                     </Text>
-                  </Pressable>
+                  </ScalePressable>
                 );
               })}
             </View>

@@ -64,7 +64,6 @@ export function DetachedSheet({
         styles.sheetBackground,
         {
           backgroundColor: tokens.elevated,
-          borderColor: tokens.borderSubtle,
         },
         !tokens.isDark && styles.lightShadow,
       ]}
@@ -90,7 +89,6 @@ const styles = StyleSheet.create({
   },
   sheetBackground: {
     borderRadius: 28,
-    borderWidth: 1,
   },
   content: {
     paddingHorizontal: 20,

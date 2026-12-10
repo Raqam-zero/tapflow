@@ -1,8 +1,9 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Copy, Play, Trash2 } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { AutomationFlow } from '@/shared/types/flow';
@@ -30,8 +31,8 @@ export function FlowOptionsSheet({
   return (
     <DetachedSheet sheetRef={sheetRef}>
       {flow ? (
-        <View className="gap-2.5">
-          <View className="mb-1.5">
+        <View className="gap-1">
+          <View className="mb-2 px-1">
             <Text className={`text-[12px] font-medium text-ink-muted ${textAlign}`}>
               {flow.targetAppName} · {t('flows.stepsCount', { count: flow.actions.length })}
             </Text>
@@ -40,44 +41,47 @@ export function FlowOptionsSheet({
             </Text>
           </View>
 
-          <Pressable
+          <ScalePressable
+            scaleTo={0.97}
             onPress={() => {
               sheetRef.current?.dismiss();
               onReplay(flow);
             }}
-            className={`${rowDir} items-center gap-3 p-3.5 rounded-[14px] bg-card border border-border-subtle active:opacity-80`}
+            className={`${rowDir} items-center gap-3.5 px-2 py-3.5 rounded-[14px] bg-transparent`}
           >
-            <Play size={17} color={tokens.accentInk} fill={tokens.accentInk} />
-            <Text className="text-[14px] font-semibold text-ink">
+            <Play size={18} color={tokens.accentInk} fill={tokens.accentInk} />
+            <Text className="text-[15px] font-semibold text-ink">
               {t('flows.replayNow')}
             </Text>
-          </Pressable>
+          </ScalePressable>
 
-          <Pressable
+          <ScalePressable
+            scaleTo={0.97}
             onPress={() => {
               sheetRef.current?.dismiss();
               onDuplicate(flow);
             }}
-            className={`${rowDir} items-center gap-3 p-3.5 rounded-[14px] bg-card border border-border-subtle active:opacity-80`}
+            className={`${rowDir} items-center gap-3.5 px-2 py-3.5 rounded-[14px] bg-transparent`}
           >
-            <Copy size={17} color={tokens.inkSecondary} />
-            <Text className="text-[14px] font-semibold text-ink">
+            <Copy size={18} color={tokens.inkSecondary} />
+            <Text className="text-[15px] font-semibold text-ink">
               {t('flows.duplicate')}
             </Text>
-          </Pressable>
+          </ScalePressable>
 
-          <Pressable
+          <ScalePressable
+            scaleTo={0.97}
             onPress={() => {
               sheetRef.current?.dismiss();
               onRequestDelete(flow);
             }}
-            className={`${rowDir} items-center gap-3 p-3.5 rounded-[14px] bg-danger-tint active:opacity-80`}
+            className={`${rowDir} items-center gap-3.5 px-2 py-3.5 rounded-[14px] bg-transparent`}
           >
-            <Trash2 size={17} color={tokens.danger} />
-            <Text className="text-[14px] font-semibold text-danger">
+            <Trash2 size={18} color={tokens.danger} />
+            <Text className="text-[15px] font-semibold text-danger">
               {t('flows.deleteRecording')}
             </Text>
-          </Pressable>
+          </ScalePressable>
         </View>
       ) : null}
     </DetachedSheet>
