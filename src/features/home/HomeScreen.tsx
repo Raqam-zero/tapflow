@@ -64,7 +64,7 @@ export function HomeScreen() {
               onPress={() => setThemePreference(tokens.isDark ? 'light' : 'dark')}
               hitSlop={6}
               scaleTo={0.92}
-              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
+              className="w-10 h-10 rounded-full bg-well items-center justify-center"
             >
               {tokens.isDark ? (
                 <Sun size={18} color={tokens.accentInk} />
@@ -77,7 +77,7 @@ export function HomeScreen() {
               onPress={() => router.push('/(tabs)/settings')}
               hitSlop={6}
               scaleTo={0.92}
-              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
+              className="w-10 h-10 rounded-full bg-well items-center justify-center"
             >
               <Settings size={18} color={tokens.ink} />
             </ScalePressable>
@@ -88,6 +88,7 @@ export function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
+          flexGrow: 1,
           paddingTop: 8,
           paddingBottom: bottomOffset,
           paddingHorizontal: 16,
@@ -173,7 +174,7 @@ export function HomeScreen() {
           </View>
         ) : (
           <EmptyState
-            icon={<Play size={26} color={tokens.accentInk} strokeWidth={2} />}
+            icon={<Play size={38} color={tokens.accentInk} strokeWidth={1.8} />}
             title={t('flows.emptyTitle')}
             description={t('home.emptyQuickRun')}
             actionLabel={t('flows.startRecording')}

@@ -20,10 +20,8 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <View className="w-full items-center px-2 py-10">
-      <View className="w-16 h-16 rounded-full bg-well items-center justify-center mb-4">
-        {icon}
-      </View>
+    <View className="flex-1 w-full items-center justify-center px-2 py-10">
+      <View className="mb-4">{icon}</View>
 
       <Text className="text-[18px] font-bold text-ink text-center">
         {title}

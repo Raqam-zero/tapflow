@@ -25,7 +25,7 @@ export function FlowsToolbar({
   };
 
   return (
-    <View className="h-10 rounded-full bg-well border border-border-subtle p-1 flex-row items-center gap-0.5">
+    <View className="h-10 rounded-full bg-well p-1 flex-row items-center gap-0.5">
       <ScalePressable
         accessibilityRole="button"
         accessibilityLabel="Grid view"

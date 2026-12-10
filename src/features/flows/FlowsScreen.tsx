@@ -97,6 +97,7 @@ export function FlowsScreen() {
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
+          flexGrow: 1,
           paddingTop: topOffset,
           paddingBottom: bottomOffset,
           paddingHorizontal: 16,
@@ -104,7 +105,7 @@ export function FlowsScreen() {
       >
         {flows.length === 0 ? (
           <EmptyState
-            icon={<Layers size={28} color={tokens.accentInk} strokeWidth={2} />}
+            icon={<Layers size={40} color={tokens.accentInk} strokeWidth={1.8} />}
             title={t('flows.emptyTitle')}
             description={t('flows.emptySubtitle')}
             actionLabel={t('flows.startRecording')}

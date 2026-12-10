@@ -55,7 +55,7 @@ export function FloatingHeader({
             onPress={onLeftPress}
             hitSlop={8}
             scaleTo={0.92}
-            className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
+            className="w-10 h-10 rounded-full bg-well items-center justify-center"
           >
             {leftAction === 'close' ? (
               <X size={18} color={tokens.ink} />

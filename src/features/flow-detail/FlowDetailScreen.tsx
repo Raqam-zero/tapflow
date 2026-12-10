@@ -220,7 +220,7 @@ export function FlowDetailScreen() {
             <Pressable
               accessibilityLabel={t('recorder.editTitle')}
               onPress={() => editFlowRef.current?.present()}
-              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
+              className="w-10 h-10 rounded-full bg-well items-center justify-center"
             >
               <Pencil size={16} color={tokens.ink} />
             </Pressable>

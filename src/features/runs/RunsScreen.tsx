@@ -33,32 +33,16 @@ export function RunsScreen() {
 
   return (
     <View className="flex-1 bg-canvas">
-      <FlashList
-        data={runs}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingTop: topOffset,
-          paddingBottom: Math.max(insets.bottom, 16) + 24,
-          paddingHorizontal: 16,
-        }}
-        renderItem={({ item }) => (
-          <RunHistoryRow
-            run={item}
-            onPress={() =>
-              router.push({ pathname: '/flow/[id]', params: { id: item.flowId } })
-            }
-            onRerun={() =>
-              router.push({
-                pathname: '/flow/[id]',
-                params: { id: item.flowId, autoplay: '1' },
-              })
-            }
-          />
-        )}
-        ListEmptyComponent={
+      {runs.length === 0 ? (
+        <View
+          className="flex-1 px-4"
+          style={{
+            paddingTop: topOffset,
+            paddingBottom: Math.max(insets.bottom, 16) + 24,
+          }}
+        >
           <EmptyState
-            icon={<History size={28} color={tokens.accentInk} strokeWidth={2} />}
+            icon={<History size={40} color={tokens.accentInk} strokeWidth={1.8} />}
             title={t('runs.emptyTitle')}
             description={t('runs.emptySubtitle')}
             actionLabel={
@@ -79,8 +63,33 @@ export function RunsScreen() {
               }
             }}
           />
-        }
-      />
+        </View>
+      ) : (
+        <FlashList
+          data={runs}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingTop: topOffset,
+            paddingBottom: Math.max(insets.bottom, 16) + 24,
+            paddingHorizontal: 16,
+          }}
+          renderItem={({ item }) => (
+            <RunHistoryRow
+              run={item}
+              onPress={() =>
+                router.push({ pathname: '/flow/[id]', params: { id: item.flowId } })
+              }
+              onRerun={() =>
+                router.push({
+                  pathname: '/flow/[id]',
+                  params: { id: item.flowId, autoplay: '1' },
+                })
+              }
+            />
+          )}
+        />
+      )}
 
       <EdgeFadeShadows />
 
@@ -94,7 +103,7 @@ export function RunsScreen() {
               accessibilityLabel={t('runs.clearConfirm')}
               onPress={() => clearSheetRef.current?.present()}
               scaleTo={0.92}
-              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
+              className="w-10 h-10 rounded-full bg-well items-center justify-center"
             >
               <Trash2 size={17} color={tokens.inkSecondary} />
             </ScalePressable>
