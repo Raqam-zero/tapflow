@@ -1,6 +1,9 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as Haptics from 'expo-haptics';
 import { Languages, Moon, Smartphone, Sun } from 'lucide-react-native';
-import React, { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { DefaultsFormCard } from '@/features/settings/components/DefaultsFormCard';
 import { PermissionsCard } from '@/features/settings/components/PermissionsCard';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
@@ -12,6 +15,10 @@ import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n, type AppLanguage } from '@/shared/i18n';
+import {
+  defaultSettingsSchema,
+  type DefaultSettingsValues,
+} from '@/shared/schemas/flowSchemas';
 import { useRecorderStore } from '@/shared/store/useRecorderStore';
 import { useSettingsStore } from '@/shared/store/useSettingsStore';
 import type { ThemePreference } from '@/shared/types/flow';
@@ -39,6 +46,43 @@ export function SettingsScreen() {
   const updateDefaults = useSettingsStore((s) => s.updateDefaults);
 
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const { control, handleSubmit, reset } = useForm<DefaultSettingsValues>({
+    resolver: zodResolver(defaultSettingsSchema),
+    defaultValues: {
+      defaultSpeedMultiplier,
+      defaultCountdownSeconds,
+      showTouchMarkers,
+      hapticsEnabled,
+      minimizeOnRecord,
+    },
+  });
+
+  useEffect(() => {
+    reset({
+      defaultSpeedMultiplier,
+      defaultCountdownSeconds,
+      showTouchMarkers,
+      hapticsEnabled,
+      minimizeOnRecord,
+    });
+  }, [
+    defaultSpeedMultiplier,
+    defaultCountdownSeconds,
+    showTouchMarkers,
+    hapticsEnabled,
+    minimizeOnRecord,
+    reset,
+  ]);
+
+  const handleSave = (values: DefaultSettingsValues) => {
+    updateDefaults(values);
+    if (Platform.OS !== 'web') {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2000);
+  };
 
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
@@ -142,30 +186,17 @@ export function SettingsScreen() {
           </View>
         </View>
 
-        <DefaultsFormCard
-          initialValues={{
-            defaultSpeedMultiplier,
-            defaultCountdownSeconds,
-            showTouchMarkers,
-            hapticsEnabled,
-            minimizeOnRecord,
-          }}
-          onSave={(values) => {
-            updateDefaults(values);
-            setSavedNotice(true);
-            setTimeout(() => setSavedNotice(false), 2000);
-          }}
-        />
-
-        {savedNotice ? (
-          <Text className="text-[13px] font-semibold text-accent-ink text-center">
-            {t('settings.savedNotice')}
-          </Text>
-        ) : null}
+        <DefaultsFormCard control={control} />
       </ScrollView>
 
       <EdgeFadeShadows />
-      <FloatingHeader title={t('settings.title')} />
+      <FloatingHeader
+        title={t('settings.title')}
+        subtitle={savedNotice ? t('settings.savedNotice') : undefined}
+        onConfirmPress={() => {
+          void handleSubmit(handleSave)();
+        }}
+      />
     </View>
   );
 }

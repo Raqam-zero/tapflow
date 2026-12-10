@@ -1,37 +1,23 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Check } from 'lucide-react-native';
 import React from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { Pressable, Switch, Text, View } from 'react-native';
-import { PillButton } from '@/shared/components/PillButton';
+import { Controller, type Control } from 'react-hook-form';
+import { Switch, Text, View } from 'react-native';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
-import {
-  defaultSettingsSchema,
-  type DefaultSettingsValues,
-} from '@/shared/schemas/flowSchemas';
+import type { DefaultSettingsValues } from '@/shared/schemas/flowSchemas';
 
 interface DefaultsFormCardProps {
-  initialValues: DefaultSettingsValues;
-  onSave: (values: DefaultSettingsValues) => void;
+  control: Control<DefaultSettingsValues>;
 }
 
 const SPEEDS = [0.5, 1, 1.5, 2];
 const COUNTDOWNS = [0, 1, 2, 3];
 
-export function DefaultsFormCard({
-  initialValues,
-  onSave,
-}: DefaultsFormCardProps) {
+export function DefaultsFormCard({ control }: DefaultsFormCardProps) {
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
-
-  const { control, handleSubmit } = useForm<DefaultSettingsValues>({
-    resolver: zodResolver(defaultSettingsSchema),
-    defaultValues: initialValues,
-  });
 
   return (
     <View className="bg-card border border-border-subtle rounded-[24px] p-5 gap-4">
@@ -51,10 +37,12 @@ export function DefaultsFormCard({
               {SPEEDS.map((spd) => {
                 const active = value === spd;
                 return (
-                  <Pressable
+                  <ScalePressable
                     key={spd}
+                    scaleTo={0.94}
+                    containerClassName="flex-1"
                     onPress={() => onChange(spd)}
-                    className={`flex-1 h-10 rounded-full items-center justify-center ${
+                    className={`h-10 rounded-full items-center justify-center ${
                       active ? 'bg-accent' : 'bg-well'
                     }`}
                   >
@@ -67,7 +55,7 @@ export function DefaultsFormCard({
                     >
                       {spd}×
                     </Text>
-                  </Pressable>
+                  </ScalePressable>
                 );
               })}
             </View>
@@ -87,10 +75,12 @@ export function DefaultsFormCard({
               {COUNTDOWNS.map((sec) => {
                 const active = value === sec;
                 return (
-                  <Pressable
+                  <ScalePressable
                     key={sec}
+                    scaleTo={0.94}
+                    containerClassName="flex-1"
                     onPress={() => onChange(sec)}
-                    className={`flex-1 h-10 rounded-full items-center justify-center ${
+                    className={`h-10 rounded-full items-center justify-center ${
                       active ? 'bg-accent' : 'bg-well'
                     }`}
                   >
@@ -103,7 +93,7 @@ export function DefaultsFormCard({
                     >
                       {sec === 0 ? t('detail.now') : `${sec}s`}
                     </Text>
-                  </Pressable>
+                  </ScalePressable>
                 );
               })}
             </View>
@@ -166,15 +156,6 @@ export function DefaultsFormCard({
           )}
         />
       </View>
-
-      <PillButton
-        label={t('settings.saveDefaults')}
-        variant="primary"
-        leftIcon={<Check size={17} color={tokens.onAccent} strokeWidth={2.5} />}
-        onPress={() => {
-          void handleSubmit(onSave)();
-        }}
-      />
     </View>
   );
 }
