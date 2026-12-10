@@ -54,6 +54,7 @@ export function AppPickerModal({
   const [apps, setApps] = useState<InstalledAppInfo[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -82,6 +83,7 @@ export function AppPickerModal({
 
   const handleClose = () => {
     setQuery('');
+    setSearchFocused(false);
     onClose();
   };
 
@@ -135,12 +137,23 @@ export function AppPickerModal({
               }}
               ListHeaderComponent={
                 <View
+                  style={{
+                    borderWidth: 1.5,
+                    borderColor: searchFocused
+                      ? tokens.accentStroke
+                      : 'transparent',
+                  }}
                   className={`${rowDir} items-center gap-2.5 bg-card rounded-full px-4 h-12 mb-3`}
                 >
-                  <Search size={17} color={tokens.inkMuted} />
+                  <Search
+                    size={17}
+                    color={searchFocused ? tokens.accentInk : tokens.inkMuted}
+                  />
                   <TextInput
                     value={query}
                     onChangeText={setQuery}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setSearchFocused(false)}
                     placeholder={t('recorder.searchApps')}
                     placeholderTextColor={tokens.inkMuted}
                     textAlign={isRTL ? 'right' : 'left'}
