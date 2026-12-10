@@ -1,8 +1,8 @@
 import React from 'react';
 import { Controller, type Control } from 'react-hook-form';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { AppSwitch } from '@/shared/components/AppSwitch';
 import { ScalePressable } from '@/shared/components/ScalePressable';
-import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { DefaultSettingsValues } from '@/shared/schemas/flowSchemas';
 
@@ -14,7 +14,6 @@ const SPEEDS = [0.5, 1, 1.5, 2];
 const COUNTDOWNS = [0, 1, 2, 3];
 
 export function DefaultsFormCard({ control }: DefaultsFormCardProps) {
-  const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
@@ -110,11 +109,10 @@ export function DefaultsFormCard({ control }: DefaultsFormCardProps) {
               <Text className="text-[14px] font-medium text-ink">
                 {t('settings.showTouchMarkers')}
               </Text>
-              <Switch
+              <AppSwitch
                 value={value}
                 onValueChange={onChange}
-                trackColor={{ false: tokens.well, true: tokens.accentStroke }}
-                thumbColor={tokens.ink}
+                accessibilityLabel={t('settings.showTouchMarkers')}
               />
             </View>
           )}
@@ -128,11 +126,10 @@ export function DefaultsFormCard({ control }: DefaultsFormCardProps) {
               <Text className="text-[14px] font-medium text-ink">
                 {t('settings.haptics')}
               </Text>
-              <Switch
+              <AppSwitch
                 value={value}
                 onValueChange={onChange}
-                trackColor={{ false: tokens.well, true: tokens.accentStroke }}
-                thumbColor={tokens.ink}
+                accessibilityLabel={t('settings.haptics')}
               />
             </View>
           )}
@@ -146,11 +143,10 @@ export function DefaultsFormCard({ control }: DefaultsFormCardProps) {
               <Text className="text-[14px] font-medium text-ink">
                 {t('settings.minimizeOnRecord')}
               </Text>
-              <Switch
+              <AppSwitch
                 value={value}
                 onValueChange={onChange}
-                trackColor={{ false: tokens.well, true: tokens.accentStroke }}
-                thumbColor={tokens.ink}
+                accessibilityLabel={t('settings.minimizeOnRecord')}
               />
             </View>
           )}

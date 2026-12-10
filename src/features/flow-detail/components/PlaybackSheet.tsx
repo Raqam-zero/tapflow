@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Play } from 'lucide-react-native';
 import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { AppSwitch } from '@/shared/components/AppSwitch';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
 import { PillButton } from '@/shared/components/PillButton';
 import { ScalePressable } from '@/shared/components/ScalePressable';
@@ -197,11 +198,10 @@ export function PlaybackSheet({
               <Text className="text-[14px] font-semibold text-ink">
                 {t('detail.showMarkers')}
               </Text>
-              <Switch
+              <AppSwitch
                 value={value}
                 onValueChange={onChange}
-                trackColor={{ false: tokens.well, true: tokens.accentStroke }}
-                thumbColor={tokens.ink}
+                accessibilityLabel={t('detail.showMarkers')}
               />
             </View>
           )}
