@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { PillButton } from '@/shared/components/PillButton';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import {
   defaultSettingsSchema,
   type DefaultSettingsValues,
@@ -23,6 +24,9 @@ export function DefaultsFormCard({
   onSave,
 }: DefaultsFormCardProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
 
   const { control, handleSubmit } = useForm<DefaultSettingsValues>({
     resolver: zodResolver(defaultSettingsSchema),
@@ -31,19 +35,19 @@ export function DefaultsFormCard({
 
   return (
     <View className="bg-card border border-border-subtle rounded-[24px] p-5 gap-4">
-      <Text className="text-[16px] font-bold text-ink">
-        Recorder & Replay Defaults
+      <Text className={`text-[16px] font-bold text-ink ${textAlign}`}>
+        {t('settings.defaultsTitle')}
       </Text>
 
       <View className="gap-2">
-        <Text className="text-[13px] font-semibold text-ink-secondary">
-          Default Speed
+        <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
+          {t('settings.defaultSpeed')}
         </Text>
         <Controller
           control={control}
           name="defaultSpeedMultiplier"
           render={({ field: { value, onChange } }) => (
-            <View className="flex-row gap-2">
+            <View className={`${rowDir} gap-2`}>
               {SPEEDS.map((spd) => {
                 const active = value === spd;
                 return (
@@ -72,14 +76,14 @@ export function DefaultsFormCard({
       </View>
 
       <View className="gap-2">
-        <Text className="text-[13px] font-semibold text-ink-secondary">
-          Start Countdown
+        <Text className={`text-[13px] font-semibold text-ink-secondary ${textAlign}`}>
+          {t('settings.startCountdown')}
         </Text>
         <Controller
           control={control}
           name="defaultCountdownSeconds"
           render={({ field: { value, onChange } }) => (
-            <View className="flex-row gap-2">
+            <View className={`${rowDir} gap-2`}>
               {COUNTDOWNS.map((sec) => {
                 const active = value === sec;
                 return (
@@ -97,7 +101,7 @@ export function DefaultsFormCard({
                           : 'font-medium text-ink-secondary'
                       }`}
                     >
-                      {sec === 0 ? 'Now' : `${sec}s`}
+                      {sec === 0 ? t('detail.now') : `${sec}s`}
                     </Text>
                   </Pressable>
                 );
@@ -112,9 +116,9 @@ export function DefaultsFormCard({
           control={control}
           name="showTouchMarkers"
           render={({ field: { value, onChange } }) => (
-            <View className="flex-row items-center justify-between py-1">
+            <View className={`${rowDir} items-center justify-between py-1`}>
               <Text className="text-[14px] font-medium text-ink">
-                Show Touch Markers
+                {t('settings.showTouchMarkers')}
               </Text>
               <Switch
                 value={value}
@@ -130,9 +134,9 @@ export function DefaultsFormCard({
           control={control}
           name="hapticsEnabled"
           render={({ field: { value, onChange } }) => (
-            <View className="flex-row items-center justify-between py-1">
+            <View className={`${rowDir} items-center justify-between py-1`}>
               <Text className="text-[14px] font-medium text-ink">
-                Haptic Feedback
+                {t('settings.haptics')}
               </Text>
               <Switch
                 value={value}
@@ -148,9 +152,9 @@ export function DefaultsFormCard({
           control={control}
           name="minimizeOnRecord"
           render={({ field: { value, onChange } }) => (
-            <View className="flex-row items-center justify-between py-1">
+            <View className={`${rowDir} items-center justify-between py-1`}>
               <Text className="text-[14px] font-medium text-ink">
-                Auto-Minimize When Recording
+                {t('settings.minimizeOnRecord')}
               </Text>
               <Switch
                 value={value}
@@ -164,7 +168,7 @@ export function DefaultsFormCard({
       </View>
 
       <PillButton
-        label="Save Defaults"
+        label={t('settings.saveDefaults')}
         variant="primary"
         leftIcon={<Check size={17} color={tokens.onAccent} strokeWidth={2.5} />}
         onPress={() => {

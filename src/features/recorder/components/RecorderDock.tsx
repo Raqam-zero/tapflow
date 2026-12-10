@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PillButton } from '@/shared/components/PillButton';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { EngineMode } from '@/shared/types/flow';
 
 interface RecorderDockProps {
@@ -27,6 +28,7 @@ export function RecorderDock({
 }: RecorderDockProps) {
   const insets = useSafeAreaInsets();
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
 
   return (
     <View
@@ -34,7 +36,9 @@ export function RecorderDock({
       style={[styles.dock, { bottom: Math.max(insets.bottom, 14) + 6 }]}
     >
       <View
-        className="rounded-full bg-floating border border-floating-border p-2 flex-row items-center gap-2"
+        className={`rounded-full bg-floating border border-floating-border p-2 ${
+          isRTL ? 'flex-row-reverse' : 'flex-row'
+        } items-center gap-2`}
         style={tokens.isDark ? styles.darkShadow : styles.lightShadow}
       >
         {recordingState === 'idle' ? (
@@ -42,8 +46,8 @@ export function RecorderDock({
             <PillButton
               label={
                 mode === 'native_android'
-                  ? 'Launch Floating HUD & Record'
-                  : 'Start Recording'
+                  ? t('recorder.launchHud')
+                  : t('recorder.startRecording')
               }
               variant="primary"
               leftIcon={
@@ -68,7 +72,7 @@ export function RecorderDock({
 
             <View className="flex-1">
               <PillButton
-                label={`Confirm (${stepCount})`}
+                label={t('recorder.confirmSteps', { count: stepCount })}
                 variant="primary"
                 disabled={stepCount === 0}
                 leftIcon={

@@ -20,6 +20,7 @@ import {
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
 import { PillButton } from '@/shared/components/PillButton';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import { automationEngine } from '@/shared/services/automationEngine';
 import { useFlowStore } from '@/shared/store/useFlowStore';
 import { useRecorderStore } from '@/shared/store/useRecorderStore';
@@ -27,6 +28,7 @@ import type { AutomationFlow } from '@/shared/types/flow';
 
 export function FlowsScreen() {
   const tokens = useDesignTokens();
+  const { t } = useAppI18n();
   const topOffset = useFloatingHeaderOffset();
   const bottomOffset = useFloatingFooterOffset();
 
@@ -34,6 +36,7 @@ export function FlowsScreen() {
   const deleteFlow = useFlowStore((s) => s.deleteFlow);
   const duplicateFlow = useFlowStore((s) => s.duplicateFlow);
   const playback = useRecorderStore((s) => s.playback);
+  const openRecorder = useRecorderStore((s) => s.openRecorder);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortOrder, setSortOrder] = useState<SortOrder>('recent');
@@ -113,18 +116,18 @@ export function FlowsScreen() {
         ListEmptyComponent={
           <View className="bg-card border border-border-subtle rounded-[24px] p-6 items-center mt-4 mx-1.5">
             <Text className="text-[16px] font-bold text-ink">
-              No recordings yet
+              {t('flows.emptyTitle')}
             </Text>
             <Text className="text-[13px] font-sans text-ink-secondary text-center mt-1 mb-5">
-              Tap the + button below to record your first gesture sequence.
+              {t('flows.emptySubtitle')}
             </Text>
             <PillButton
-              label="Start Recording"
+              label={t('flows.startRecording')}
               variant="primary"
               fullWidth={false}
               compact
               leftIcon={<Plus size={16} color={tokens.onAccent} />}
-              onPress={() => router.push('/recorder')}
+              onPress={openRecorder}
             />
           </View>
         }
@@ -133,7 +136,7 @@ export function FlowsScreen() {
       <EdgeFadeShadows />
 
       <FloatingHeader
-        title="Recordings"
+        title={t('flows.title')}
         rightSlot={
           <FlowsToolbar
             viewMode={viewMode}
@@ -158,9 +161,12 @@ export function FlowsScreen() {
       {selectedFlow ? (
         <ConfirmDeleteSheet
           sheetRef={deleteSheetRef}
-          title="Delete recording?"
-          description={`"${selectedFlow.name}" (${selectedFlow.actions.length} steps) will be removed.`}
-          confirmLabel="Delete"
+          title={t('flows.deleteTitle')}
+          description={t('flows.deleteDesc', {
+            name: selectedFlow.name,
+            count: selectedFlow.actions.length,
+          })}
+          confirmLabel={t('flows.deleteConfirm')}
           onConfirm={() => {
             deleteFlow(selectedFlow.id);
             setSelectedFlow(null);

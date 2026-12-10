@@ -2,13 +2,10 @@
 @import 'uniwind';
 
 @theme {
-  /* Typography */
-  --font-sans: 'Inter_400Regular';
-  --font-medium: 'Inter_500Medium';
-  --font-medium-italic: 'Inter_500Medium_Italic';
-  --font-semibold: 'Inter_600SemiBold';
-  --font-bold: 'Inter_700Bold';
-  --font-bold-italic: 'Inter_700Bold_Italic';
+  --font-sans: 'Cairo_400Regular';
+  --font-medium: 'Cairo_500Medium';
+  --font-semibold: 'Cairo_600SemiBold';
+  --font-bold: 'Cairo_700Bold';
 
   /* Radii tokens from design.md */
   --radius-sm: 10px;

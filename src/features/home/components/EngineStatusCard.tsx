@@ -2,6 +2,7 @@ import { ShieldAlert, ShieldCheck } from 'lucide-react-native';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { NativePermissionStatus } from '@/shared/types/flow';
 
 interface EngineStatusCardProps {
@@ -14,6 +15,7 @@ export function EngineStatusCard({
   onConfigure,
 }: EngineStatusCardProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
   const ready =
     permissions.isNativeAvailable &&
     permissions.accessibilityEnabled &&
@@ -22,7 +24,9 @@ export function EngineStatusCard({
   return (
     <Pressable
       onPress={onConfigure}
-      className="bg-card border border-border-subtle rounded-[22px] p-4 flex-row items-center gap-3.5 active:opacity-85"
+      className={`bg-card border border-border-subtle rounded-[22px] p-4 ${
+        isRTL ? 'flex-row-reverse' : 'flex-row'
+      } items-center gap-3.5 active:opacity-85`}
     >
       <View className="w-11 h-11 rounded-full bg-well items-center justify-center">
         {ready ? (
@@ -33,13 +37,19 @@ export function EngineStatusCard({
       </View>
 
       <View className="flex-1">
-        <Text className="text-[15px] font-bold text-ink">
-          {ready ? 'Cross-App Engine Ready' : 'Enable Device Permissions'}
+        <Text
+          className={`text-[15px] font-bold text-ink ${
+            isRTL ? 'text-right' : 'text-left'
+          }`}
+        >
+          {ready ? t('home.engineReady') : t('home.engineNeedsSetup')}
         </Text>
-        <Text className="text-[12px] font-sans text-ink-secondary mt-0.5">
-          {ready
-            ? 'Accessibility & Floating HUD active for all apps'
-            : 'Turn on Accessibility & Overlay in Settings to control other apps'}
+        <Text
+          className={`text-[12px] font-sans text-ink-secondary mt-0.5 ${
+            isRTL ? 'text-right' : 'text-left'
+          }`}
+        >
+          {ready ? t('home.engineReadyDesc') : t('home.engineNeedsSetupDesc')}
         </Text>
       </View>
     </Pressable>

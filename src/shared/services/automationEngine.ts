@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 import { TapFlowAccessibility } from '@modules/tapflow-accessibility';
+import i18n from '@/shared/i18n';
 import { useFlowStore } from '@/shared/store/useFlowStore';
 import { useRecorderStore } from '@/shared/store/useRecorderStore';
 import { useSettingsStore } from '@/shared/store/useSettingsStore';
@@ -135,9 +136,7 @@ export const automationEngine = {
     if (mode === 'native_android') {
       const perms = await this.refreshPermissions();
       if (!perms.isNativeAvailable || !perms.accessibilityEnabled || !perms.overlayEnabled) {
-        store.setLastError(
-          'Enable Accessibility Service & Floating Overlay in Settings to record across apps.'
-        );
+        store.setLastError(i18n.t('errors.permissionsRequired'));
         return false;
       }
       const minimize = useSettingsStore.getState().minimizeOnRecord;

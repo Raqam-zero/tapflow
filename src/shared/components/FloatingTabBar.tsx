@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import {
   History,
   Home,
@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import { automationEngine } from '@/shared/services/automationEngine';
 import { useRecorderStore } from '@/shared/store/useRecorderStore';
 
@@ -66,7 +67,7 @@ function TabSlot({ label, focused, onPress, onLongPress, icon }: TabSlotProps) {
       onLongPress={onLongPress}
       className="flex-1 items-center justify-center h-full"
     >
-      <Animated.View style={animatedStyle} className="items-center justify-center gap-1">
+      <Animated.View style={animatedStyle} className="items-center justify-center gap-0.5">
         {icon(color)}
         <Text
           numberOfLines={1}
@@ -81,18 +82,18 @@ function TabSlot({ label, focused, onPress, onLongPress, icon }: TabSlotProps) {
   );
 }
 
-// Floating dock styled after the reference bar: 4 clean slots flanking a raised electric-lime "+" button.
 export function FloatingTabBar({
   state,
-  descriptors,
   emitter,
   navigateToTab,
 }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
   const playback = useRecorderStore((s) => s.playback);
   const recordingState = useRecorderStore((s) => s.recordingState);
   const draftCount = useRecorderStore((s) => s.draftActions.length);
+  const openRecorder = useRecorderStore((s) => s.openRecorder);
   const plusScale = useSharedValue(1);
 
   const plusStyle = useAnimatedStyle(() => ({
@@ -100,8 +101,24 @@ export function FloatingTabBar({
   }));
 
   const routes = state.routes;
-  const leftRoutes = routes.slice(0, 2);
-  const rightRoutes = routes.slice(2);
+  const firstHalf = routes.slice(0, 2);
+  const secondHalf = routes.slice(2);
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+
+  const getTabLabel = (name: string) => {
+    switch (name) {
+      case 'index':
+        return t('tabs.home');
+      case 'flows':
+        return t('tabs.flows');
+      case 'runs':
+        return t('tabs.runs');
+      case 'settings':
+        return t('tabs.settings');
+      default:
+        return name;
+    }
+  };
 
   const renderIcon = (name: string, color: string) => {
     switch (name) {
@@ -121,16 +138,11 @@ export function FloatingTabBar({
   const renderSlot = (route: (typeof routes)[number]) => {
     const idx = routes.findIndex((r) => r.key === route.key);
     const focused = state.index === idx;
-    const { options } = descriptors[route.key];
-    const label =
-      typeof options.tabBarLabel === 'string'
-        ? options.tabBarLabel
-        : options.title ?? route.name;
 
     return (
       <TabSlot
         key={route.key}
-        label={label}
+        label={getTabLabel(route.name)}
         focused={focused}
         icon={(color) => renderIcon(route.name, color)}
         onPress={() => {
@@ -153,11 +165,11 @@ export function FloatingTabBar({
     );
   };
 
-  const openRecorder = () => {
+  const handleOpenRecorder = () => {
     if (Platform.OS !== 'web') {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    router.push('/recorder');
+    openRecorder();
   };
 
   const showLiveStatus = playback.status !== 'idle' || recordingState !== 'idle';
@@ -169,28 +181,41 @@ export function FloatingTabBar({
     >
       {showLiveStatus ? (
         <View
-          className="mb-3 px-3.5 py-2 rounded-full bg-elevated border border-border-strong flex-row items-center justify-between"
+          className={`mb-3 px-3.5 py-2 rounded-full bg-elevated border border-border-strong ${rowDir} items-center justify-between`}
           style={tokens.isDark ? styles.darkShadow : styles.lightShadow}
         >
           {recordingState !== 'idle' ? (
             <>
-              <Pressable onPress={openRecorder} className="flex-row items-center gap-2 flex-1">
+              <Pressable
+                onPress={handleOpenRecorder}
+                className={`${rowDir} items-center gap-2 flex-1`}
+              >
                 <View className="w-2.5 h-2.5 rounded-full bg-danger" />
                 <Text className="text-[13px] font-semibold text-ink">
-                  Recording · {draftCount} steps
+                  {t('recorder.stepsCaptured', { count: draftCount })}
                 </Text>
               </Pressable>
-              <Pressable onPress={openRecorder} className="px-3 py-1 rounded-full bg-accent">
-                <Text className="text-[12px] font-semibold text-on-accent">Confirm</Text>
+              <Pressable
+                onPress={handleOpenRecorder}
+                className="px-3 py-1 rounded-full bg-accent"
+              >
+                <Text className="text-[12px] font-semibold text-on-accent">
+                  {t('recorder.saveSubmit')}
+                </Text>
               </Pressable>
             </>
           ) : (
             <>
-              <View className="flex-row items-center gap-2 flex-1 mr-2">
+              <View className={`${rowDir} items-center gap-2 flex-1 mx-2`}>
                 <View className="w-2.5 h-2.5 rounded-full bg-accent-stroke" />
-                <Text numberOfLines={1} className="text-[13px] font-semibold text-ink flex-1">
+                <Text
+                  numberOfLines={1}
+                  className={`text-[13px] font-semibold text-ink flex-1 ${
+                    isRTL ? 'text-right' : 'text-left'
+                  }`}
+                >
                   {playback.status === 'countdown'
-                    ? `Starting in ${playback.countdownRemaining}s…`
+                    ? t('detail.startingIn', { seconds: playback.countdownRemaining })
                     : `${playback.flowName} · ${playback.currentStepIndex + 1}/${playback.totalSteps}`}
                 </Text>
               </View>
@@ -224,22 +249,22 @@ export function FloatingTabBar({
       ) : null}
 
       <View
-        className="flex-row items-center px-2 rounded-[30px] border border-floating-border bg-floating"
+        className={`${rowDir} items-center px-2 rounded-[30px] border border-floating-border bg-floating`}
         style={[styles.dock, tokens.isDark ? styles.darkShadow : styles.lightShadow]}
       >
-        {leftRoutes.map(renderSlot)}
+        {firstHalf.map(renderSlot)}
 
         <View className="w-[68px] items-center justify-center">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="New gesture recording"
+            accessibilityLabel={t('recorder.title')}
             onPressIn={() => {
               plusScale.set(withSpring(0.9, { damping: 14, stiffness: 340 }));
             }}
             onPressOut={() => {
               plusScale.set(withSpring(1, { damping: 14, stiffness: 340 }));
             }}
-            onPress={openRecorder}
+            onPress={handleOpenRecorder}
           >
             <Animated.View
               style={[
@@ -263,7 +288,7 @@ export function FloatingTabBar({
           </Pressable>
         </View>
 
-        {rightRoutes.map(renderSlot)}
+        {secondHalf.map(renderSlot)}
       </View>
     </View>
   );

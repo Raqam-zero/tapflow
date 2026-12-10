@@ -13,10 +13,12 @@ import {
 } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import { useFlowStore } from '@/shared/store/useFlowStore';
 
 export function RunsScreen() {
   const tokens = useDesignTokens();
+  const { t } = useAppI18n();
   const topOffset = useFloatingHeaderOffset();
   const bottomOffset = useFloatingFooterOffset();
   const clearSheetRef = useRef<BottomSheetModal>(null);
@@ -52,10 +54,10 @@ export function RunsScreen() {
         ListEmptyComponent={
           <View className="bg-card border border-border-subtle rounded-[24px] p-6 items-center mt-4">
             <Text className="text-[16px] font-bold text-ink">
-              No replays yet
+              {t('runs.emptyTitle')}
             </Text>
             <Text className="text-[13px] font-sans text-ink-secondary text-center mt-1">
-              Executed sequences will appear here for quick re-runs.
+              {t('runs.emptySubtitle')}
             </Text>
           </View>
         }
@@ -64,13 +66,13 @@ export function RunsScreen() {
       <EdgeFadeShadows />
 
       <FloatingHeader
-        title="History"
+        title={t('runs.title')}
         rightSlot={
           runs.length > 0 ? (
             <Pressable
-              accessibilityLabel="Clear replay history"
+              accessibilityLabel={t('runs.clearConfirm')}
               onPress={() => clearSheetRef.current?.present()}
-              className="w-10 h-10 rounded-full bg-well items-center justify-center"
+              className="w-10 h-10 rounded-full bg-well border border-border-subtle items-center justify-center"
             >
               <Trash2 size={17} color={tokens.inkSecondary} />
             </Pressable>
@@ -80,9 +82,9 @@ export function RunsScreen() {
 
       <ConfirmDeleteSheet
         sheetRef={clearSheetRef}
-        title="Clear replay history?"
-        description="Your saved recordings will remain untouched."
-        confirmLabel="Clear History"
+        title={t('runs.clearTitle')}
+        description={t('runs.clearDesc')}
+        confirmLabel={t('runs.clearConfirm')}
         onConfirm={clearRuns}
       />
     </View>

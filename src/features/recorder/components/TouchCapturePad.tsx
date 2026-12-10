@@ -4,6 +4,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { FlowAction } from '@/shared/types/flow';
 import { createActionId, getNowMs } from '@/shared/utils/formatters';
 
@@ -18,9 +19,10 @@ export function TouchCapturePad({
   actions,
   isRecording,
   onCapture,
-  height = 300,
+  height = 290,
 }: TouchCapturePadProps) {
   const tokens = useDesignTokens();
+  const { t } = useAppI18n();
   const [size, setSize] = useState({ width: 320, height });
 
   const lastActionAtRef = useRef<number>(0);
@@ -62,21 +64,14 @@ export function TouchCapturePad({
     const endY = Math.max(0.04, Math.min(0.96, endPy / safeH));
 
     let type: FlowAction['type'] = 'tap';
-    let label = `Tap (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`;
+    let label = `${t('actions.tap')} (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`;
 
     if (dist >= 22) {
       type = 'swipe';
-      const vertical = Math.abs(dy) >= Math.abs(dx);
-      label = vertical
-        ? dy < 0
-          ? 'Swipe Up'
-          : 'Swipe Down'
-        : dx < 0
-          ? 'Swipe Left'
-          : 'Swipe Right';
+      label = t('actions.swipe');
     } else if (durationMs >= 450) {
       type = 'long_press';
-      label = `Hold (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`;
+      label = `${t('actions.long_press')} (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`;
     } else {
       const prevTap = lastTapRef.current;
       if (
@@ -85,7 +80,7 @@ export function TouchCapturePad({
         Math.hypot(prevTap.x - x, prevTap.y - y) < 0.12
       ) {
         type = 'double_tap';
-        label = `Double Tap (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`;
+        label = t('actions.double_tap');
         lastTapRef.current = null;
       } else {
         lastTapRef.current = { x, y, time: now };
@@ -135,15 +130,12 @@ export function TouchCapturePad({
         isRecording ? 'border-accent-stroke' : 'border-border-subtle'
       }`}
     >
-      <View
-        pointerEvents="none"
-        className="flex-1 items-center justify-center px-6"
-      >
+      <View pointerEvents="none" className="flex-1 items-center justify-center px-6">
         {visualSteps.length === 0 ? (
           <Text className="text-[13px] font-sans text-ink-muted text-center">
             {isRecording
-              ? 'Tap, hold, double-tap, or swipe anywhere inside this pad'
-              : 'Press Start Recording below to capture touch coordinates'}
+              ? t('recorder.padHintRecording')
+              : t('recorder.padHintIdle')}
           </Text>
         ) : null}
       </View>

@@ -7,7 +7,7 @@ const now = Date.now();
 export const INITIAL_FLOWS: AutomationFlow[] = [
   {
     id: 'flow-open-music',
-    name: 'Open & Play Music',
+    name: 'تشغيل الموسيقى',
     targetAppName: 'Spotify',
     targetPackageName: 'com.spotify.music',
     createdAt: now - 3 * DAY,
@@ -34,7 +34,7 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.spotify.music',
         appName: 'Spotify',
-        targetLabel: 'Open Spotify',
+        targetLabel: 'فتح Spotify',
       },
       {
         id: 'step-2',
@@ -48,7 +48,7 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.spotify.music',
         appName: 'Spotify',
-        targetLabel: 'Tap Playlist',
+        targetLabel: 'فتح قائمة التشغيل',
       },
       {
         id: 'step-3',
@@ -62,13 +62,13 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.spotify.music',
         appName: 'Spotify',
-        targetLabel: 'Tap Play',
+        targetLabel: 'الضغط على تشغيل',
       },
     ],
   },
   {
     id: 'flow-scroll-feed',
-    name: 'Auto Scroll Feed',
+    name: 'تمرير تلقائي',
     targetAppName: 'Instagram',
     targetPackageName: 'com.instagram.android',
     createdAt: now - 2 * DAY,
@@ -95,7 +95,7 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.instagram.android',
         appName: 'Instagram',
-        targetLabel: 'Open Instagram',
+        targetLabel: 'فتح Instagram',
       },
       {
         id: 'step-5',
@@ -111,7 +111,7 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.instagram.android',
         appName: 'Instagram',
-        targetLabel: 'Swipe Up',
+        targetLabel: 'سحب لأعلى',
       },
       {
         id: 'step-6',
@@ -125,13 +125,13 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.instagram.android',
         appName: 'Instagram',
-        targetLabel: 'Double Tap Post',
+        targetLabel: 'ضغطة مزدوجة',
       },
     ],
   },
   {
     id: 'flow-quick-hotspot',
-    name: 'Toggle Hotspot',
+    name: 'تفعيل نقطة الاتصال',
     targetAppName: 'Settings',
     targetPackageName: 'com.android.settings',
     createdAt: now - DAY,
@@ -158,7 +158,7 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.android.settings',
         appName: 'Settings',
-        targetLabel: 'Open Settings',
+        targetLabel: 'فتح الإعدادات',
       },
       {
         id: 'step-8',
@@ -172,7 +172,7 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.android.settings',
         appName: 'Settings',
-        targetLabel: 'Network & Internet',
+        targetLabel: 'الشبكة والإنترنت',
       },
       {
         id: 'step-9',
@@ -186,7 +186,7 @@ export const INITIAL_FLOWS: AutomationFlow[] = [
         screenHeight: 2400,
         packageName: 'com.android.settings',
         appName: 'Settings',
-        targetLabel: 'Hotspot Switch',
+        targetLabel: 'مفتاح نقطة الاتصال',
       },
     ],
   },
@@ -196,7 +196,7 @@ export const INITIAL_RUNS: RunHistoryItem[] = [
   {
     id: 'run-1',
     flowId: 'flow-open-music',
-    flowName: 'Open & Play Music',
+    flowName: 'تشغيل الموسيقى',
     targetAppName: 'Spotify',
     startedAt: now - 2 * HOUR,
     durationMs: 2400,
@@ -208,7 +208,7 @@ export const INITIAL_RUNS: RunHistoryItem[] = [
   {
     id: 'run-2',
     flowId: 'flow-scroll-feed',
-    flowName: 'Auto Scroll Feed',
+    flowName: 'تمرير تلقائي',
     targetAppName: 'Instagram',
     startedAt: now - 5 * HOUR,
     durationMs: 6800,

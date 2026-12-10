@@ -9,6 +9,7 @@ import {
 import React from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { useDesignTokens } from '@/shared/constants/theme';
+import { useAppI18n } from '@/shared/i18n';
 import type { AutomationFlow } from '@/shared/types/flow';
 import { computeFlowDurationMs, formatDurationMs } from '@/shared/utils/formatters';
 
@@ -36,7 +37,10 @@ export function FlowGridCard({
   onPlayPress,
 }: FlowGridCardProps) {
   const tokens = useDesignTokens();
+  const { t, isRTL } = useAppI18n();
   const duration = formatDurationMs(computeFlowDurationMs(flow));
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
+  const textAlign = isRTL ? 'text-right' : 'text-left';
 
   return (
     <Pressable
@@ -46,14 +50,14 @@ export function FlowGridCard({
         isPlaying ? 'border-accent-stroke' : 'border-border-subtle'
       }`}
     >
-      <View className="flex-row items-start justify-between">
+      <View className={`${rowDir} items-start justify-between`}>
         <View className="pt-0.5">
           {getPrimaryIcon(flow, isPlaying ? tokens.accentInk : tokens.ink)}
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={isPlaying ? 'Stop' : `Play ${flow.name}`}
+          accessibilityLabel={isPlaying ? t('flows.stop') : flow.name}
           onPress={() => {
             if (Platform.OS !== 'web') {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -76,15 +80,15 @@ export function FlowGridCard({
       <View className="mt-7">
         <Text
           numberOfLines={2}
-          className="text-[16px] leading-[21px] font-bold text-ink"
+          className={`text-[16px] leading-[22px] font-bold text-ink ${textAlign}`}
         >
           {flow.name}
         </Text>
         <Text
           numberOfLines={1}
-          className="text-[12px] font-sans text-ink-secondary mt-1"
+          className={`text-[12px] font-sans text-ink-secondary mt-1 ${textAlign}`}
         >
-          {flow.actions.length} steps · {duration}
+          {t('flows.stepsCount', { count: flow.actions.length })} · {duration}
         </Text>
       </View>
     </Pressable>
