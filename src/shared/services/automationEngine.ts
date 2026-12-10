@@ -77,6 +77,7 @@ export const automationEngine = {
       store.setRecordingState('idle', 'native_android');
       if (event.actions.length > 0) {
         store.setPendingConfirmActions(event.actions as FlowAction[]);
+        store.openRecorder();
       }
       pulseHaptic('success');
     });
@@ -128,7 +129,7 @@ export const automationEngine = {
   openAccessibilitySettings: () => TapFlowAccessibility.openAccessibilitySettings(),
   openOverlaySettings: () => TapFlowAccessibility.openOverlaySettings(),
 
-  async startRecording(mode: EngineMode): Promise<boolean> {
+  async startRecording(mode: EngineMode, forceMinimize = false): Promise<boolean> {
     const store = useRecorderStore.getState();
     store.clearDraftActions();
     store.setLastError(null);
@@ -139,7 +140,7 @@ export const automationEngine = {
         store.setLastError(i18n.t('errors.permissionsRequired'));
         return false;
       }
-      const minimize = useSettingsStore.getState().minimizeOnRecord;
+      const minimize = forceMinimize || useSettingsStore.getState().minimizeOnRecord;
       const ok = await TapFlowAccessibility.startRecording(minimize);
       if (ok) {
         store.setRecordingState('recording', 'native_android');

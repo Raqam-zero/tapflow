@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import {
+  CircleDot,
   History,
   Layers,
   Moon,
@@ -14,6 +15,7 @@ import { EngineStatusCard } from '@/features/home/components/EngineStatusCard';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import { FloatingHeader } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
+import { PillButton } from '@/shared/components/PillButton';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
@@ -96,6 +98,25 @@ export function HomeScreen() {
         <EngineStatusCard
           permissions={permissions}
           onConfigure={() => router.push('/(tabs)/settings')}
+        />
+
+        <PillButton
+          label={t('home.quickRecordHud')}
+          variant="primary"
+          leftIcon={
+            <CircleDot size={18} color={tokens.onAccent} strokeWidth={2.5} />
+          }
+          onPress={() => {
+            if (
+              permissions.isNativeAvailable &&
+              permissions.accessibilityEnabled &&
+              permissions.overlayEnabled
+            ) {
+              void automationEngine.startRecording('native_android', true);
+            } else {
+              openRecorder();
+            }
+          }}
         />
 
         <View className={`${rowDir} gap-3`}>

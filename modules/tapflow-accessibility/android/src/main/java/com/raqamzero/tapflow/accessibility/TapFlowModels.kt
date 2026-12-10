@@ -19,6 +19,7 @@ data class RecordedAction(
   val appName: String? = null,
   val targetLabel: String? = null,
   val textValue: String? = null,
+  val viewId: String? = null,
 ) {
   fun toMap(): Map<String, Any?> = mapOf(
     "id" to id,
@@ -36,6 +37,7 @@ data class RecordedAction(
     "appName" to appName,
     "targetLabel" to targetLabel,
     "textValue" to textValue,
+    "viewId" to viewId,
   )
 
   companion object {
@@ -80,6 +82,7 @@ data class RecordedAction(
         appName = map["appName"] as? String,
         targetLabel = map["targetLabel"] as? String,
         textValue = map["textValue"] as? String,
+        viewId = map["viewId"] as? String,
       )
     }
   }

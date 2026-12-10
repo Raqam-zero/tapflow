@@ -11,6 +11,7 @@ export const en = {
     heroSubtitle:
       'Start recording, open any app and perform your steps, then confirm to replay the exact sequence automatically.',
     startRecord: 'Record New Sequence',
+    quickRecordHud: 'Quick Record Over Apps',
     engineReady: 'Cross-App Engine Ready',
     engineReadyDesc: 'Accessibility & Floating HUD active for all apps',
     engineNeedsSetup: 'Enable Device Permissions',

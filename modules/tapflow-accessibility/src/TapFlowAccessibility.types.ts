@@ -26,6 +26,7 @@ export interface NativeRecordedAction {
   appName?: string | null;
   targetLabel?: string | null;
   textValue?: string | null;
+  viewId?: string | null;
 }
 
 export interface NativePermissionStatus {

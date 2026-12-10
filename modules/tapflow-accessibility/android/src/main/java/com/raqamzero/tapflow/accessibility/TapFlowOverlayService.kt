@@ -105,7 +105,7 @@ class TapFlowOverlayService : Service() {
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT
       ).apply {
-        gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
         x = dp(10)
         y = 0
       }
