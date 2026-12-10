@@ -115,8 +115,14 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="flow/[id]" />
-            <Stack.Screen name="runs" />
+            <Stack.Screen
+              name="flow/[id]"
+              options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+            />
+            <Stack.Screen
+              name="runs"
+              options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+            />
           </Stack>
           <RecorderModal />
         </BottomSheetModalProvider>
