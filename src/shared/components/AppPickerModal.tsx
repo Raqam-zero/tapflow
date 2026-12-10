@@ -20,7 +20,10 @@ import {
   type InstalledAppInfo,
 } from '@modules/tapflow-accessibility';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
-import { FloatingHeader } from '@/shared/components/FloatingHeader';
+import {
+  FloatingHeader,
+  useFloatingHeaderOffset,
+} from '@/shared/components/FloatingHeader';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
@@ -53,6 +56,7 @@ export function AppPickerModal({
   const insets = useSafeAreaInsets();
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
+  const topOffset = useFloatingHeaderOffset();
 
   const [apps, setApps] = useState<InstalledAppInfo[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -117,133 +121,132 @@ export function AppPickerModal({
       >
         <SafeAreaProvider>
           <View className="flex-1 bg-canvas">
-          <FloatingHeader
-            floating={false}
-            title={t('recorder.chooseApp')}
-            leftAction="close"
-            onLeftPress={handleClose}
-          />
-
-          {loading ? (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator color={tokens.accent} />
-            </View>
-          ) : (
-            <FlashList
-              data={filtered}
-              keyExtractor={(item) => item.packageName}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{
-                paddingTop: 6,
-                paddingHorizontal: 16,
-                paddingBottom: Math.max(insets.bottom, 16) + 24,
-              }}
-              ListHeaderComponent={
-                <View
-                  style={{
-                    borderWidth: 1.5,
-                    borderColor: searchFocused
-                      ? tokens.accentStroke
-                      : 'transparent',
-                  }}
-                  className={`${rowDir} items-center gap-2.5 bg-card rounded-full px-4 h-12 mb-3`}
-                >
-                  <Search
-                    size={17}
-                    color={searchFocused ? tokens.accentInk : tokens.inkMuted}
-                  />
-                  <TextInput
-                    value={query}
-                    onChangeText={setQuery}
-                    onFocus={() => setSearchFocused(true)}
-                    onBlur={() => setSearchFocused(false)}
-                    placeholder={t('recorder.searchApps')}
-                    placeholderTextColor={tokens.inkMuted}
-                    textAlign={isRTL ? 'right' : 'left'}
-                    autoCorrect={false}
-                    className="flex-1 text-[14px] font-sans text-ink h-full"
-                  />
-                  {query.length > 0 ? (
-                    <ScalePressable
-                      onPress={() => setQuery('')}
-                      hitSlop={8}
-                      scaleTo={0.9}
-                      className="w-7 h-7 rounded-full bg-well items-center justify-center"
-                    >
-                      <X size={14} color={tokens.inkSecondary} />
-                    </ScalePressable>
-                  ) : null}
-                </View>
-              }
-              ListEmptyComponent={
-                <View className="items-center py-12">
-                  <Text className="text-[14px] font-sans text-ink-muted">
-                    {t('recorder.noAppsFound')}
-                  </Text>
-                </View>
-              }
-              renderItem={({ item }) => {
-                const selected = item.packageName === selectedPackageName;
-                return (
-                  <ScalePressable
-                    scaleTo={0.98}
-                    onPress={() => {
-                      onSelect(item);
-                      handleClose();
+            {loading ? (
+              <View className="flex-1 items-center justify-center">
+                <ActivityIndicator color={tokens.accent} />
+              </View>
+            ) : (
+              <FlashList
+                data={filtered}
+                keyExtractor={(item) => item.packageName}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{
+                  paddingTop: topOffset,
+                  paddingHorizontal: 16,
+                  paddingBottom: Math.max(insets.bottom, 16) + 24,
+                }}
+                ListHeaderComponent={
+                  <View
+                    style={{
+                      borderWidth: 1.5,
+                      borderColor: searchFocused
+                        ? tokens.accentStroke
+                        : 'transparent',
                     }}
-                    className={`${rowDir} items-center gap-3.5 rounded-[18px] px-3.5 py-3 mb-2 ${
-                      selected ? 'bg-accent-tint' : 'bg-card'
-                    }`}
+                    className={`${rowDir} items-center gap-2.5 bg-card rounded-full px-4 h-12 mb-3`}
                   >
-                    {item.iconUri ? (
-                      <Image
-                        source={{ uri: item.iconUri }}
-                        className="w-10 h-10 rounded-[12px]"
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <View
-                        className={`w-10 h-10 rounded-[12px] items-center justify-center ${
-                          selected ? 'bg-accent' : 'bg-well'
-                        }`}
+                    <Search
+                      size={17}
+                      color={searchFocused ? tokens.accentInk : tokens.inkMuted}
+                    />
+                    <TextInput
+                      value={query}
+                      onChangeText={setQuery}
+                      onFocus={() => setSearchFocused(true)}
+                      onBlur={() => setSearchFocused(false)}
+                      placeholder={t('recorder.searchApps')}
+                      placeholderTextColor={tokens.inkMuted}
+                      textAlign={isRTL ? 'right' : 'left'}
+                      autoCorrect={false}
+                      className="flex-1 text-[14px] font-sans text-ink h-full"
+                    />
+                    {query.length > 0 ? (
+                      <ScalePressable
+                        onPress={() => setQuery('')}
+                        hitSlop={8}
+                        scaleTo={0.9}
+                        className="w-7 h-7 rounded-full bg-well items-center justify-center"
                       >
-                        <Smartphone
-                          size={18}
-                          color={selected ? tokens.onAccent : tokens.ink}
-                        />
-                      </View>
-                    )}
-
-                    <View className="flex-1">
-                      <Text
-                        numberOfLines={1}
-                        className={`text-[15px] font-bold text-ink ${textAlign}`}
-                      >
-                        {item.appName}
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        className={`text-[11px] font-sans text-ink-muted mt-0.5 ${textAlign}`}
-                      >
-                        {item.packageName}
-                      </Text>
-                    </View>
-
-                    {selected ? (
-                      <Check
-                        size={18}
-                        color={tokens.accentInk}
-                        strokeWidth={2.6}
-                      />
+                        <X size={14} color={tokens.inkSecondary} />
+                      </ScalePressable>
                     ) : null}
-                  </ScalePressable>
-                );
-              }}
-            />
-          )}
+                  </View>
+                }
+                ListEmptyComponent={
+                  <View className="items-center py-12">
+                    <Text className="text-[14px] font-sans text-ink-muted">
+                      {t('recorder.noAppsFound')}
+                    </Text>
+                  </View>
+                }
+                renderItem={({ item }) => {
+                  const selected = item.packageName === selectedPackageName;
+                  return (
+                    <ScalePressable
+                      scaleTo={0.98}
+                      onPress={() => {
+                        onSelect(item);
+                        handleClose();
+                      }}
+                      className={`${rowDir} items-center gap-3.5 rounded-[18px] px-3.5 py-3 mb-2 ${
+                        selected ? 'bg-accent-tint' : 'bg-card'
+                      }`}
+                    >
+                      {item.iconUri ? (
+                        <Image
+                          source={{ uri: item.iconUri }}
+                          className="w-10 h-10 rounded-[12px]"
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View
+                          className={`w-10 h-10 rounded-[12px] items-center justify-center ${
+                            selected ? 'bg-accent' : 'bg-well'
+                          }`}
+                        >
+                          <Smartphone
+                            size={18}
+                            color={selected ? tokens.onAccent : tokens.ink}
+                          />
+                        </View>
+                      )}
 
-          <EdgeFadeShadows showTop={false} />
+                      <View className="flex-1">
+                        <Text
+                          numberOfLines={1}
+                          className={`text-[15px] font-bold text-ink ${textAlign}`}
+                        >
+                          {item.appName}
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          className={`text-[11px] font-sans text-ink-muted mt-0.5 ${textAlign}`}
+                        >
+                          {item.packageName}
+                        </Text>
+                      </View>
+
+                      {selected ? (
+                        <Check
+                          size={18}
+                          color={tokens.accentInk}
+                          strokeWidth={2.6}
+                        />
+                      ) : null}
+                    </ScalePressable>
+                  );
+                }}
+              />
+            )}
+
+            <EdgeFadeShadows />
+
+            <FloatingHeader
+              title={t('recorder.chooseApp')}
+              leftAction="close"
+              onLeftPress={handleClose}
+            />
           </View>
         </SafeAreaProvider>
       </GestureHandlerRootView>
