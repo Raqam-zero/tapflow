@@ -150,7 +150,7 @@ export function HomeScreen() {
               </ScalePressable>
             </View>
 
-            <View className="flex-row flex-wrap -mx-1.5">
+            <View className={`${rowDir} flex-wrap -mx-1.5`}>
               {recentFlows.map((flow) => (
                 <View key={flow.id} className="w-1/2">
                   <FlowGridCard

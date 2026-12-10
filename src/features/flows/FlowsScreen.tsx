@@ -1,10 +1,9 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
+import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { Layers, Plus } from 'lucide-react-native';
 import React, { useCallback, useRef, useState } from 'react';
-import { View } from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
+import { ScrollView, View } from 'react-native';
 import { FlowGridCard } from '@/features/flows/components/FlowGridCard';
 import { FlowListRow } from '@/features/flows/components/FlowListRow';
 import { FlowOptionsSheet } from '@/features/flows/components/FlowOptionsSheet';
@@ -26,15 +25,14 @@ import type { AutomationFlow } from '@/shared/types/flow';
 
 export function FlowsScreen() {
   const tokens = useDesignTokens();
-  const { t } = useAppI18n();
+  const { t, isRTL } = useAppI18n();
   const topOffset = useFloatingHeaderOffset();
   const bottomOffset = useFloatingFooterOffset();
-  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
 
   const flows = useFlowStore((s) => s.flows);
   const deleteFlow = useFlowStore((s) => s.deleteFlow);
   const duplicateFlow = useFlowStore((s) => s.duplicateFlow);
-  const reorderFlows = useFlowStore((s) => s.reorderFlows);
   const playback = useRecorderStore((s) => s.playback);
   const openRecorder = useRecorderStore((s) => s.openRecorder);
 
@@ -60,50 +58,16 @@ export function FlowsScreen() {
     optionsSheetRef.current?.present();
   }, []);
 
-  const renderFlowItem = useCallback<SortableGridRenderItem<AutomationFlow>>(
-    ({ item }) => {
-      const isPlaying =
-        playback.flowId === item.id && playback.status !== 'idle';
-      return viewMode === 'grid' ? (
-        <FlowGridCard
-          flow={item}
-          isPlaying={isPlaying}
-          sortable
-          onPress={() =>
-            router.push({ pathname: '/flow/[id]', params: { id: item.id } })
-          }
-          onMorePress={() => openOptions(item)}
-          onPlayPress={() => handlePlay(item)}
-        />
-      ) : (
-        <FlowListRow
-          flow={item}
-          isPlaying={isPlaying}
-          sortable
-          onPress={() =>
-            router.push({ pathname: '/flow/[id]', params: { id: item.id } })
-          }
-          onPlayPress={() => handlePlay(item)}
-          onMorePress={() => openOptions(item)}
-        />
-      );
-    },
-    [handlePlay, openOptions, playback.flowId, playback.status, viewMode]
-  );
-
   return (
     <View className="flex-1 bg-canvas">
-      <Animated.ScrollView
-        ref={scrollRef}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingTop: topOffset,
-          paddingBottom: bottomOffset,
-          paddingHorizontal: 16,
-        }}
-      >
-        {flows.length === 0 ? (
+      {flows.length === 0 ? (
+        <View
+          className="flex-1 px-4"
+          style={{
+            paddingTop: topOffset,
+            paddingBottom: bottomOffset,
+          }}
+        >
           <EmptyState
             icon={<Layers size={40} color={tokens.accentInk} strokeWidth={1.8} />}
             title={t('flows.emptyTitle')}
@@ -112,22 +76,63 @@ export function FlowsScreen() {
             actionIcon={<Plus size={18} color={tokens.onAccent} />}
             onAction={openRecorder}
           />
-        ) : (
-          <Sortable.Grid
-            key={viewMode}
-            columns={viewMode === 'grid' ? 2 : 1}
-            rowGap={viewMode === 'grid' ? 12 : 10}
-            columnGap={viewMode === 'grid' ? 12 : 0}
-            data={flows}
-            keyExtractor={(item) => item.id}
-            renderItem={renderFlowItem}
-            scrollableRef={scrollRef}
-            hapticsEnabled
-            activeItemScale={1.03}
-            onDragEnd={({ data }) => reorderFlows(data)}
-          />
-        )}
-      </Animated.ScrollView>
+        </View>
+      ) : viewMode === 'grid' ? (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingTop: topOffset,
+            paddingBottom: bottomOffset,
+            paddingHorizontal: 10,
+          }}
+        >
+          <View className={`${rowDir} flex-wrap`}>
+            {flows.map((item) => {
+              const isPlaying =
+                playback.flowId === item.id && playback.status !== 'idle';
+              return (
+                <View key={item.id} className="w-1/2">
+                  <FlowGridCard
+                    flow={item}
+                    isPlaying={isPlaying}
+                    onPress={() =>
+                      router.push({ pathname: '/flow/[id]', params: { id: item.id } })
+                    }
+                    onLongPress={() => openOptions(item)}
+                    onPlayPress={() => handlePlay(item)}
+                  />
+                </View>
+              );
+            })}
+          </View>
+        </ScrollView>
+      ) : (
+        <FlashList
+          data={flows}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingTop: topOffset,
+            paddingBottom: bottomOffset,
+            paddingHorizontal: 16,
+          }}
+          renderItem={({ item }) => {
+            const isPlaying =
+              playback.flowId === item.id && playback.status !== 'idle';
+            return (
+              <FlowListRow
+                flow={item}
+                isPlaying={isPlaying}
+                onPress={() =>
+                  router.push({ pathname: '/flow/[id]', params: { id: item.id } })
+                }
+                onPlayPress={() => handlePlay(item)}
+                onMorePress={() => openOptions(item)}
+              />
+            );
+          }}
+        />
+      )}
 
       <EdgeFadeShadows />
 
