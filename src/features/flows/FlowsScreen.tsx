@@ -7,10 +7,7 @@ import { Text, View } from 'react-native';
 import { FlowGridCard } from '@/features/flows/components/FlowGridCard';
 import { FlowListRow } from '@/features/flows/components/FlowListRow';
 import { FlowOptionsSheet } from '@/features/flows/components/FlowOptionsSheet';
-import {
-  FlowsToolbar,
-  type SortOrder,
-} from '@/features/flows/components/FlowsToolbar';
+import { FlowsToolbar } from '@/features/flows/components/FlowsToolbar';
 import { ConfirmDeleteSheet } from '@/shared/components/ConfirmDeleteSheet';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import {
@@ -39,28 +36,15 @@ export function FlowsScreen() {
   const openRecorder = useRecorderStore((s) => s.openRecorder);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('recent');
   const [selectedFlow, setSelectedFlow] = useState<AutomationFlow | null>(null);
 
   const optionsSheetRef = useRef<BottomSheetModal>(null);
   const deleteSheetRef = useRef<BottomSheetModal>(null);
 
-  const sortedFlows = useMemo(() => {
-    const copy = [...flows];
-    if (sortOrder === 'runs') {
-      return copy.sort((a, b) => b.runCount - a.runCount);
-    }
-    if (sortOrder === 'name') {
-      return copy.sort((a, b) => a.name.localeCompare(b.name));
-    }
-    return copy.sort((a, b) => b.updatedAt - a.updatedAt);
-  }, [flows, sortOrder]);
-
-  const cycleSort = () => {
-    setSortOrder((prev) =>
-      prev === 'recent' ? 'runs' : prev === 'runs' ? 'name' : 'recent'
-    );
-  };
+  const sortedFlows = useMemo(
+    () => [...flows].sort((a, b) => b.updatedAt - a.updatedAt),
+    [flows]
+  );
 
   const handlePlay = (flow: AutomationFlow) => {
     if (playback.flowId === flow.id && playback.status !== 'idle') {
@@ -138,12 +122,7 @@ export function FlowsScreen() {
       <FloatingHeader
         title={t('flows.title')}
         rightSlot={
-          <FlowsToolbar
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            sortOrder={sortOrder}
-            onCycleSort={cycleSort}
-          />
+          <FlowsToolbar viewMode={viewMode} onViewModeChange={setViewMode} />
         }
       />
 
