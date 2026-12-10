@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+@theme {
+  /* Typography */
+  --font-sans: 'Inter_400Regular';
+  --font-medium: 'Inter_500Medium';
+  --font-medium-italic: 'Inter_500Medium_Italic';
+  --font-semibold: 'Inter_600SemiBold';
+  --font-bold: 'Inter_700Bold';
+  --font-bold-italic: 'Inter_700Bold_Italic';
+
+  /* Radii tokens from design.md */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-sheet: 28px;
+  --radius-pill: 9999px;
+}
+
+@layer theme {
+  :root {
+    /* ========================================================================
+       DARK MODE — Kinetic Athletic Precision (Signature Theme)
+       ======================================================================== */
+    @variant dark {
+      /* Surfaces */
+      --color-canvas: #000000;
+      --color-canvas-pure: #000000;
+      --color-card: #141414;
+      --color-card-outlined: #0A0A0A;
+      --color-elevated: #1F1F1F;
+      --color-well: #1F1F1F;
+      --color-scrim: rgba(0, 0, 0, 0.65);
+
+      /* Borders */
+      --color-border-subtle: #212121;
+      --color-border-strong: #2E2E2E;
+      --color-border-handle: #474747;
+
+      /* Ink / Text */
+      --color-ink: #FFFFFF;
+      --color-ink-secondary: #A1A1A1;
+      --color-ink-muted: #6B6B6B;
+      --color-on-accent: #000000;
+      --color-on-accent-muted: rgba(0, 0, 0, 0.68);
+      --color-on-danger: #FFFFFF;
+
+      /* Brand Accent (Electric Lime) */
+      --color-accent: #C7FF00;
+      --color-accent-pressed: #B2E600;
+      --color-accent-ink: #C7FF00;
+      --color-accent-stroke: #C7FF00;
+      --color-accent-tint: rgba(199, 255, 0, 0.14);
+      --color-accent-dim: #5B7500;
+
+      /* Semantic & Action Category Accents */
+      --color-danger: #FF5555;
+      --color-danger-tint: rgba(255, 85, 85, 0.15);
+      --color-success: #85E13A;
+      --color-success-tint: rgba(133, 225, 58, 0.15);
+      --color-info: #38BDF8;
+      --color-warning: #F59E0B;
+      --color-badge-orange: #FFA755;
+      --color-badge-purple: #C084FC;
+      --color-chart-inactive: #383838;
+
+      /* Floating Glass Surfaces */
+      --color-floating: rgba(20, 20, 20, 0.92);
+      --color-floating-border: rgba(255, 255, 255, 0.08);
+    }
+
+    /* ========================================================================
+       LIGHT MODE — WCAG AA/AAA Accessible Counterpart
+       ======================================================================== */
+    @variant light {
+      /* Surfaces */
+      --color-canvas: #F5F5F7;
+      --color-canvas-pure: #FFFFFF;
+      --color-card: #FFFFFF;
+      --color-card-outlined: #FFFFFF;
+      --color-elevated: #FFFFFF;
+      --color-well: #F0F0F3;
+      --color-scrim: rgba(9, 9, 11, 0.40);
+
+      /* Borders */
+      --color-border-subtle: #E5E5EA;
+      --color-border-strong: #D1D1D6;
+      --color-border-handle: #C7C7CC;
+
+      /* Ink / Text */
+      --color-ink: #09090B;
+      --color-ink-secondary: #52525B;
+      --color-ink-muted: #71717A;
+      --color-on-accent: #09090B;
+      --color-on-accent-muted: rgba(9, 9, 11, 0.70);
+      --color-on-danger: #FFFFFF;
+
+      /* Brand Accent (Electric Lime fills + Deep Volt ink/stroke) */
+      --color-accent: #C7FF00;
+      --color-accent-pressed: #B5EB00;
+      --color-accent-ink: #4F6D00;
+      --color-accent-stroke: #658A00;
+      --color-accent-tint: rgba(199, 255, 0, 0.24);
+      --color-accent-dim: #A3BF3B;
+
+      /* Semantic & Action Category Accents */
+      --color-danger: #DC2626;
+      --color-danger-tint: rgba(220, 38, 38, 0.12);
+      --color-success: #16A34A;
+      --color-success-tint: rgba(22, 163, 74, 0.12);
+      --color-info: #0284C7;
+      --color-warning: #D97706;
+      --color-badge-orange: #EA580C;
+      --color-badge-purple: #9333EA;
+      --color-chart-inactive: #D4D4D8;
+
+      /* Floating Glass Surfaces */
+      --color-floating: rgba(255, 255, 255, 0.94);
+      --color-floating-border: rgba(9, 9, 11, 0.08);
+    }
+  }
+}

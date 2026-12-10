@@ -1,0 +1,4 @@
+<resources>
+  <string name="tapflow_accessibility_service_label">TapFlow Gesture Automation</string>
+  <string name="tapflow_accessibility_service_description">Allows TapFlow to record your taps, swipes, and app switches and replay them automatically across apps when you confirm a flow.</string>
+</resources>

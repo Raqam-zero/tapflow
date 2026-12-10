@@ -1,0 +1,198 @@
+package com.raqamzero.tapflow.accessibility
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.text.TextUtils
+import androidx.core.content.ContextCompat
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+class TapFlowAccessibilityModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("TapFlowAccessibility")
+
+    Events(
+      "onActionCaptured",
+      "onRecordingStateChanged",
+      "onRecordingConfirmed",
+      "onPlaybackProgress",
+      "onPlaybackCompleted",
+      "onPlaybackError"
+    )
+
+    OnCreate {
+      TapFlowBridge.eventEmitter = { eventName, payload ->
+        sendEvent(eventName, payload)
+      }
+    }
+
+    OnDestroy {
+      TapFlowBridge.eventEmitter = null
+    }
+
+    AsyncFunction("getPermissionStatus") {
+      val context = appContext.reactContext ?: return@AsyncFunction mapOf(
+        "accessibilityEnabled" to false,
+        "overlayEnabled" to false,
+        "isNativeAvailable" to true,
+        "apiLevel" to Build.VERSION.SDK_INT,
+      )
+      mapOf(
+        "accessibilityEnabled" to isAccessibilityEnabled(context),
+        "overlayEnabled" to Settings.canDrawOverlays(context),
+        "isNativeAvailable" to true,
+        "apiLevel" to Build.VERSION.SDK_INT,
+      )
+    }
+
+    AsyncFunction("openAccessibilitySettings") {
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      context.startActivity(intent)
+      true
+    }
+
+    AsyncFunction("openOverlaySettings") {
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      val intent = Intent(
+        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+        Uri.parse("package:${context.packageName}")
+      ).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      context.startActivity(intent)
+      true
+    }
+
+    AsyncFunction("getInstalledApps") {
+      val context = appContext.reactContext ?: return@AsyncFunction emptyList<Map<String, String>>()
+      val pm = context.packageManager
+      val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
+        addCategory(Intent.CATEGORY_LAUNCHER)
+      }
+      val resolved = pm.queryIntentActivities(mainIntent, 0)
+      resolved
+        .mapNotNull { info ->
+          val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+          if (pkg == context.packageName) return@mapNotNull null
+          val label = info.loadLabel(pm)?.toString() ?: pkg
+          mapOf("packageName" to pkg, "appName" to label)
+        }
+        .distinctBy { it["packageName"] }
+        .sortedBy { it["appName"]?.lowercase() }
+    }
+
+    AsyncFunction("startRecording") { minimizeApp: Boolean ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      if (!isAccessibilityEnabled(context) || !Settings.canDrawOverlays(context)) {
+        return@AsyncFunction false
+      }
+      TapFlowBridge.beginRecordingSession()
+      val intent = Intent(context, TapFlowOverlayService::class.java).apply {
+        action = TapFlowOverlayService.ACTION_SHOW_RECORDER
+      }
+      ContextCompat.startForegroundService(context, intent)
+      if (minimizeApp) {
+        appContext.currentActivity?.moveTaskToBack(true)
+      }
+      true
+    }
+
+    AsyncFunction("pauseRecording") {
+      TapFlowBridge.pauseRecordingSession()
+      true
+    }
+
+    AsyncFunction("resumeRecording") {
+      TapFlowBridge.resumeRecordingSession()
+      true
+    }
+
+    AsyncFunction("confirmRecording") {
+      val context = appContext.reactContext
+      val actions = TapFlowBridge.confirmRecordingSession()
+      if (context != null) {
+        val intent = Intent(context, TapFlowOverlayService::class.java).apply {
+          action = TapFlowOverlayService.ACTION_HIDE
+        }
+        context.startService(intent)
+      }
+      actions.map { it.toMap() }
+    }
+
+    AsyncFunction("cancelRecording") {
+      val context = appContext.reactContext
+      TapFlowBridge.cancelRecordingSession()
+      if (context != null) {
+        val intent = Intent(context, TapFlowOverlayService::class.java).apply {
+          action = TapFlowOverlayService.ACTION_HIDE
+        }
+        context.startService(intent)
+      }
+      true
+    }
+
+    AsyncFunction("getCapturedActions") {
+      TapFlowBridge.capturedActions.map { it.toMap() }
+    }
+
+    AsyncFunction("startPlayback") { rawActions: List<Map<String, Any?>>, rawOptions: Map<String, Any?>? ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      val service = TapFlowBridge.accessibilityService ?: return@AsyncFunction false
+      val actions = rawActions.map { RecordedAction.fromMap(it) }
+      val options = PlaybackOptions.fromMap(rawOptions)
+      if (Settings.canDrawOverlays(context)) {
+        val hudIntent = Intent(context, TapFlowOverlayService::class.java).apply {
+          action = TapFlowOverlayService.ACTION_SHOW_PLAYBACK
+        }
+        ContextCompat.startForegroundService(context, hudIntent)
+      }
+      service.startPlayback(actions, options)
+      true
+    }
+
+    AsyncFunction("pausePlayback") {
+      TapFlowBridge.accessibilityService?.pausePlayback()
+      true
+    }
+
+    AsyncFunction("resumePlayback") {
+      TapFlowBridge.accessibilityService?.resumePlayback()
+      true
+    }
+
+    AsyncFunction("stopPlayback") {
+      val context = appContext.reactContext
+      TapFlowBridge.accessibilityService?.stopPlayback()
+      if (context != null) {
+        val intent = Intent(context, TapFlowOverlayService::class.java).apply {
+          action = TapFlowOverlayService.ACTION_HIDE
+        }
+        context.startService(intent)
+      }
+      true
+    }
+  }
+
+  private fun isAccessibilityEnabled(context: Context): Boolean {
+    if (TapFlowBridge.accessibilityService != null) return true
+    val expected = "${context.packageName}/${TapFlowAccessibilityService::class.java.name}"
+    val enabled = Settings.Secure.getString(
+      context.contentResolver,
+      Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+    ) ?: return false
+    val splitter = TextUtils.SimpleStringSplitter(':')
+    splitter.setString(enabled)
+    while (splitter.hasNext()) {
+      if (splitter.next().equals(expected, ignoreCase = true)) {
+        return true
+      }
+    }
+    return false
+  }
+}
