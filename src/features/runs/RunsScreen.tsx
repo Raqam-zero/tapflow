@@ -71,7 +71,7 @@ export function RunsScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
             paddingTop: topOffset,
-            paddingBottom: Math.max(insets.bottom, 16) + 24,
+            paddingBottom: Math.max(insets.bottom, 16) + 110,
             paddingHorizontal: 16,
           }}
           renderItem={({ item }) => (

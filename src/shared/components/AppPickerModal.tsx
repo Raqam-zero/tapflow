@@ -134,7 +134,7 @@ export function AppPickerModal({
                 contentContainerStyle={{
                   paddingTop: topOffset,
                   paddingHorizontal: 16,
-                  paddingBottom: Math.max(insets.bottom, 16) + 24,
+                  paddingBottom: Math.max(insets.bottom, 16) + 110,
                 }}
                 ListHeaderComponent={
                   <View
