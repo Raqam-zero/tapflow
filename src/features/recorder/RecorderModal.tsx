@@ -1,32 +1,16 @@
-import {
-  BottomSheetModalProvider,
-  type BottomSheetModal,
-} from '@gorhom/bottom-sheet';
+import { zodResolver } from '@hookform/resolvers/zod';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import {
-  Clock,
-  CornerUpLeft,
-  Home,
-  RotateCcw,
-  ShieldCheck,
-  Smartphone,
-  Trash2,
-} from 'lucide-react-native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ShieldCheck, Smartphone } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CapturedStepsCard } from '@/features/recorder/components/CapturedStepsCard';
+import { RecorderDetailsForm } from '@/features/recorder/components/RecorderDetailsForm';
 import { RecorderDock } from '@/features/recorder/components/RecorderDock';
-import { SaveFlowSheet } from '@/features/recorder/components/SaveFlowSheet';
 import { TouchCapturePad } from '@/features/recorder/components/TouchCapturePad';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import {
@@ -34,25 +18,26 @@ import {
   useFloatingHeaderOffset,
 } from '@/shared/components/FloatingHeader';
 import { PillButton } from '@/shared/components/PillButton';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
-import type { SaveFlowValues } from '@/shared/schemas/flowSchemas';
+import {
+  saveFlowSchema,
+  type SaveFlowValues,
+} from '@/shared/schemas/flowSchemas';
 import { automationEngine } from '@/shared/services/automationEngine';
 import { useFlowStore } from '@/shared/store/useFlowStore';
 import { useRecorderStore } from '@/shared/store/useRecorderStore';
 import { useSettingsStore } from '@/shared/store/useSettingsStore';
 import type { EngineMode } from '@/shared/types/flow';
-import {
-  createActionId,
-  formatDurationMs,
-  getNowMs,
-} from '@/shared/utils/formatters';
+import { createActionId, getNowMs } from '@/shared/utils/formatters';
 
 export function RecorderModal() {
   const insets = useSafeAreaInsets();
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
   const topOffset = useFloatingHeaderOffset();
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
   const isRecorderOpen = useRecorderStore((s) => s.isRecorderOpen);
   const closeRecorder = useRecorderStore((s) => s.closeRecorder);
@@ -64,6 +49,7 @@ export function RecorderModal() {
 
   const appendDraftAction = useRecorderStore((s) => s.appendDraftAction);
   const removeDraftAction = useRecorderStore((s) => s.removeDraftAction);
+  const reorderDraftActions = useRecorderStore((s) => s.reorderDraftActions);
   const clearDraftActions = useRecorderStore((s) => s.clearDraftActions);
   const setPendingConfirmActions = useRecorderStore(
     (s) => s.setPendingConfirmActions
@@ -82,29 +68,56 @@ export function RecorderModal() {
   const [mode, setMode] = useState<EngineMode>(
     nativeReady ? 'native_android' : 'touch_pad'
   );
-  const saveSheetRef = useRef<BottomSheetModal>(null);
 
-  // Opens the save sheet when the user confirms recording from the Android floating HUD.
-  useEffect(() => {
-    if (isRecorderOpen && pendingConfirmActions && pendingConfirmActions.length > 0) {
-      saveSheetRef.current?.present();
-    }
-  }, [isRecorderOpen, pendingConfirmActions]);
-
-  const actionsToSave =
-    pendingConfirmActions && pendingConfirmActions.length > 0
-      ? pendingConfirmActions
-      : draftActions;
-
-  const initialFormValues = useMemo<SaveFlowValues>(() => {
-    const firstApp = actionsToSave.find((a) => a.type === 'app_launch');
-    return {
-      name: firstApp?.appName ?? t('recorder.defaultFlowName'),
-      targetAppName: firstApp?.appName ?? t('recorder.defaultTargetApp'),
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<SaveFlowValues>({
+    resolver: zodResolver(saveFlowSchema),
+    defaultValues: {
+      name: t('recorder.defaultFlowName'),
+      targetAppName: t('recorder.defaultTargetApp'),
       speedMultiplier: defaultSpeed,
       repeatCount: 1,
-    };
-  }, [actionsToSave, defaultSpeed, t]);
+    },
+  });
+
+  // Syncs actions captured from the Android floating HUD into the inline draft list.
+  useEffect(() => {
+    if (isRecorderOpen && pendingConfirmActions && pendingConfirmActions.length > 0) {
+      reorderDraftActions(pendingConfirmActions);
+      const firstApp = pendingConfirmActions.find((a) => a.type === 'app_launch');
+      reset({
+        name: firstApp?.appName ?? t('recorder.defaultFlowName'),
+        targetAppName: firstApp?.appName ?? t('recorder.defaultTargetApp'),
+        speedMultiplier: defaultSpeed,
+        repeatCount: 1,
+      });
+      setPendingConfirmActions(null);
+    }
+  }, [
+    defaultSpeed,
+    isRecorderOpen,
+    pendingConfirmActions,
+    reorderDraftActions,
+    reset,
+    setPendingConfirmActions,
+    t,
+  ]);
+
+  // Resets inline form defaults each time the recorder opens cleanly.
+  useEffect(() => {
+    if (isRecorderOpen && draftActions.length === 0) {
+      reset({
+        name: t('recorder.defaultFlowName'),
+        targetAppName: t('recorder.defaultTargetApp'),
+        speedMultiplier: defaultSpeed,
+        repeatCount: 1,
+      });
+    }
+  }, [defaultSpeed, draftActions.length, isRecorderOpen, reset, t]);
 
   const addSystemStep = (type: 'back' | 'home' | 'wait', label: string) => {
     if (recordingState !== 'recording') return;
@@ -125,20 +138,20 @@ export function RecorderModal() {
     }
   };
 
-  const handleConfirm = async () => {
-    const captured = await automationEngine.confirmRecording();
-    if (captured.length > 0) {
-      saveSheetRef.current?.present();
-    }
-  };
+  const handleSave = async (values: SaveFlowValues) => {
+    const captured =
+      recordingState !== 'idle'
+        ? await automationEngine.confirmRecording()
+        : draftActions;
+    const stepsToSave = captured.length > 0 ? captured : draftActions;
+    if (stepsToSave.length === 0) return;
 
-  const handleSave = (values: SaveFlowValues) => {
-    const firstLaunch = actionsToSave.find((a) => a.type === 'app_launch');
+    const firstLaunch = stepsToSave.find((a) => a.type === 'app_launch');
     const created = addFlow({
       name: values.name,
       targetAppName: values.targetAppName,
       targetPackageName: firstLaunch?.packageName ?? 'com.tapflow.custom',
-      actions: actionsToSave,
+      actions: stepsToSave,
       playback: {
         speedMultiplier: values.speedMultiplier,
         repeatCount: values.repeatCount,
@@ -151,6 +164,12 @@ export function RecorderModal() {
     clearDraftActions();
     closeRecorder();
     router.push({ pathname: '/flow/[id]', params: { id: created.id } });
+  };
+
+  const triggerConfirm = () => {
+    void handleSubmit((values) => {
+      void handleSave(values);
+    })();
   };
 
   const handleClose = () => {
@@ -171,236 +190,155 @@ export function RecorderModal() {
       statusBarTranslucent
       onRequestClose={handleClose}
     >
-      {/* Dedicated root provider inside RN Modal so detached bottom sheets render above the modal window. */}
       <GestureHandlerRootView
         style={[styles.root, { backgroundColor: tokens.canvas }]}
       >
-        <BottomSheetModalProvider>
-          <View className="flex-1 bg-canvas">
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{
-                paddingTop: topOffset,
-                paddingBottom: Math.max(insets.bottom, 16) + 104,
-                paddingHorizontal: 16,
-                gap: 14,
-              }}
-            >
-              <View className={`${rowDir} gap-2`}>
-                <Pressable
-                  onPress={() => setMode('native_android')}
-                  className={`flex-1 h-11 rounded-full ${rowDir} items-center justify-center gap-2 ${
+        <View className="flex-1 bg-canvas">
+          <Animated.ScrollView
+            ref={scrollRef}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingTop: topOffset,
+              paddingBottom: Math.max(insets.bottom, 16) + 104,
+              paddingHorizontal: 16,
+              gap: 14,
+            }}
+          >
+            {/* Compact segmented mode switcher */}
+            <View className={`${rowDir} bg-well rounded-full p-1 gap-1`}>
+              <ScalePressable
+                scaleTo={0.96}
+                containerClassName="flex-1"
+                onPress={() => setMode('native_android')}
+                className={`h-10 rounded-full ${rowDir} items-center justify-center gap-2 ${
+                  mode === 'native_android' ? 'bg-accent' : 'bg-transparent'
+                }`}
+              >
+                <Smartphone
+                  size={15}
+                  color={
                     mode === 'native_android'
-                      ? 'bg-accent'
-                      : 'bg-card border border-border-subtle'
+                      ? tokens.onAccent
+                      : tokens.inkSecondary
+                  }
+                />
+                <Text
+                  className={`text-[13px] font-semibold ${
+                    mode === 'native_android'
+                      ? 'text-on-accent'
+                      : 'text-ink-secondary'
                   }`}
                 >
-                  <Smartphone
-                    size={16}
-                    color={mode === 'native_android' ? tokens.onAccent : tokens.ink}
-                  />
-                  <Text
-                    className={`text-[13px] font-semibold ${
-                      mode === 'native_android' ? 'text-on-accent' : 'text-ink'
-                    }`}
-                  >
-                    {t('recorder.deviceApps')}
-                  </Text>
-                </Pressable>
+                  {t('recorder.deviceApps')}
+                </Text>
+              </ScalePressable>
 
-                <Pressable
-                  onPress={() => setMode('touch_pad')}
-                  className={`flex-1 h-11 rounded-full ${rowDir} items-center justify-center gap-2 ${
-                    mode === 'touch_pad'
-                      ? 'bg-accent'
-                      : 'bg-card border border-border-subtle'
+              <ScalePressable
+                scaleTo={0.96}
+                containerClassName="flex-1"
+                onPress={() => setMode('touch_pad')}
+                className={`h-10 rounded-full ${rowDir} items-center justify-center gap-2 ${
+                  mode === 'touch_pad' ? 'bg-accent' : 'bg-transparent'
+                }`}
+              >
+                <ShieldCheck
+                  size={15}
+                  color={
+                    mode === 'touch_pad' ? tokens.onAccent : tokens.inkSecondary
+                  }
+                />
+                <Text
+                  className={`text-[13px] font-semibold ${
+                    mode === 'touch_pad' ? 'text-on-accent' : 'text-ink-secondary'
                   }`}
                 >
-                  <ShieldCheck
-                    size={16}
-                    color={mode === 'touch_pad' ? tokens.onAccent : tokens.ink}
-                  />
-                  <Text
-                    className={`text-[13px] font-semibold ${
-                      mode === 'touch_pad' ? 'text-on-accent' : 'text-ink'
-                    }`}
-                  >
-                    {t('recorder.touchPad')}
-                  </Text>
-                </Pressable>
+                  {t('recorder.touchPad')}
+                </Text>
+              </ScalePressable>
+            </View>
+
+            {lastError ? (
+              <View className="rounded-[14px] bg-danger-tint px-3.5 py-2.5">
+                <Text className={`text-[12px] font-medium text-danger ${textAlign}`}>
+                  {lastError}
+                </Text>
               </View>
+            ) : null}
 
-              {lastError ? (
-                <View className="rounded-[14px] bg-danger-tint px-3.5 py-2.5">
-                  <Text className={`text-[12px] font-medium text-danger ${textAlign}`}>
-                    {lastError}
-                  </Text>
-                </View>
-              ) : null}
-
-              {mode === 'native_android' ? (
-                <View className="bg-card border border-border-subtle rounded-[24px] p-5 gap-3.5">
-                  <Text className={`text-[16px] font-bold text-ink ${textAlign}`}>
-                    {t('recorder.hudTitle')}
-                  </Text>
-                  <Text className={`text-[13px] font-sans text-ink-secondary leading-[21px] ${textAlign}`}>
-                    {t('recorder.hudDesc')}
-                  </Text>
-                  {!nativeReady ? (
-                    <PillButton
-                      label={t('recorder.openPermissions')}
-                      variant="secondary"
-                      compact
-                      onPress={() => {
-                        closeRecorder();
-                        router.push('/(tabs)/settings');
-                      }}
-                    />
-                  ) : null}
-                </View>
-              ) : (
-                <>
-                  <TouchCapturePad
-                    actions={draftActions}
-                    isRecording={recordingState === 'recording'}
-                    onCapture={appendDraftAction}
+            {mode === 'native_android' ? (
+              <View className="bg-card rounded-[24px] p-5 gap-3.5">
+                <Text className={`text-[16px] font-bold text-ink ${textAlign}`}>
+                  {t('recorder.hudTitle')}
+                </Text>
+                <Text
+                  className={`text-[13px] font-sans text-ink-secondary leading-[21px] ${textAlign}`}
+                >
+                  {t('recorder.hudDesc')}
+                </Text>
+                {!nativeReady ? (
+                  <PillButton
+                    label={t('recorder.openPermissions')}
+                    variant="secondary"
+                    compact
+                    onPress={() => {
+                      closeRecorder();
+                      router.push('/(tabs)/settings');
+                    }}
                   />
-
-                  <View className={`${rowDir} gap-2`}>
-                    <Pressable
-                      disabled={recordingState !== 'recording'}
-                      onPress={() => addSystemStep('back', t('actions.back'))}
-                      className={`flex-1 h-10 rounded-full bg-card border border-border-subtle ${rowDir} items-center justify-center gap-1.5 ${
-                        recordingState !== 'recording' ? 'opacity-40' : ''
-                      }`}
-                    >
-                      <CornerUpLeft size={14} color={tokens.ink} />
-                      <Text className="text-[12px] font-semibold text-ink">
-                        {t('recorder.back')}
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      disabled={recordingState !== 'recording'}
-                      onPress={() => addSystemStep('home', t('actions.home'))}
-                      className={`flex-1 h-10 rounded-full bg-card border border-border-subtle ${rowDir} items-center justify-center gap-1.5 ${
-                        recordingState !== 'recording' ? 'opacity-40' : ''
-                      }`}
-                    >
-                      <Home size={14} color={tokens.ink} />
-                      <Text className="text-[12px] font-semibold text-ink">
-                        {t('recorder.home')}
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      disabled={recordingState !== 'recording'}
-                      onPress={() => addSystemStep('wait', `${t('actions.wait')} 1s`)}
-                      className={`flex-1 h-10 rounded-full bg-card border border-border-subtle ${rowDir} items-center justify-center gap-1.5 ${
-                        recordingState !== 'recording' ? 'opacity-40' : ''
-                      }`}
-                    >
-                      <Clock size={14} color={tokens.accentInk} />
-                      <Text className="text-[12px] font-semibold text-ink">
-                        {t('recorder.delay1s')}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </>
-              )}
-
-              <View className="bg-card border border-border-subtle rounded-[22px] p-4">
-                <View className={`${rowDir} items-center justify-between mb-3`}>
-                  <Text className="text-[14px] font-bold text-ink">
-                    {t('recorder.capturedSteps', { count: draftActions.length })}
-                  </Text>
-                  {draftActions.length > 0 ? (
-                    <Pressable
-                      onPress={clearDraftActions}
-                      className={`${rowDir} items-center gap-1`}
-                    >
-                      <RotateCcw size={13} color={tokens.inkMuted} />
-                      <Text className="text-[12px] font-medium text-ink-muted">
-                        {t('recorder.clear')}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-
-                {draftActions.length === 0 ? (
-                  <Text className="text-[13px] font-sans text-ink-muted py-2 text-center">
-                    {t('recorder.noSteps')}
-                  </Text>
-                ) : (
-                  <View className="gap-2">
-                    {draftActions.map((step, idx) => (
-                      <View
-                        key={step.id}
-                        className={`${rowDir} items-center justify-between bg-well rounded-[14px] px-3.5 py-2.5`}
-                      >
-                        <View className="flex-1 mx-2">
-                          <Text
-                            numberOfLines={1}
-                            className={`text-[13px] font-semibold text-ink ${textAlign}`}
-                          >
-                            {idx + 1}. {step.targetLabel ?? t(`actions.${step.type}`)}
-                          </Text>
-                          <Text
-                            className={`text-[11px] font-sans text-ink-muted ${textAlign}`}
-                          >
-                            {t(`actions.${step.type}`)} · +{formatDurationMs(step.delayMs)}
-                          </Text>
-                        </View>
-                        <Pressable onPress={() => removeDraftAction(step.id)} hitSlop={8}>
-                          <Trash2 size={15} color={tokens.danger} />
-                        </Pressable>
-                      </View>
-                    ))}
-                  </View>
-                )}
+                ) : null}
               </View>
-            </ScrollView>
+            ) : (
+              <TouchCapturePad
+                actions={draftActions}
+                isRecording={recordingState === 'recording'}
+                onCapture={appendDraftAction}
+                onSystemStep={addSystemStep}
+              />
+            )}
 
-            <EdgeFadeShadows bottomHeight={120} />
+            <RecorderDetailsForm control={control} errors={errors} />
 
-            <FloatingHeader
-              title={t('recorder.title')}
-              subtitle={
-                recordingState === 'recording'
-                  ? t('recorder.stepsCaptured', { count: draftActions.length })
-                  : recordingState === 'paused'
-                    ? t('recorder.paused')
-                    : undefined
-              }
-              leftAction="close"
-              onLeftPress={handleClose}
-              onConfirmPress={() => void handleConfirm()}
-              confirmDisabled={draftActions.length === 0}
+            <CapturedStepsCard
+              steps={draftActions}
+              scrollRef={scrollRef}
+              onReorder={reorderDraftActions}
+              onRemove={removeDraftAction}
+              onClear={clearDraftActions}
             />
+          </Animated.ScrollView>
 
-            <RecorderDock
-              recordingState={recordingState}
-              mode={mode}
-              stepCount={draftActions.length}
-              onStart={() => void automationEngine.startRecording(mode)}
-              onPauseResume={() =>
-                recordingState === 'paused'
-                  ? void automationEngine.resumeRecording()
-                  : void automationEngine.pauseRecording()
-              }
-              onConfirm={() => void handleConfirm()}
-              onCancel={() => void automationEngine.cancelRecording()}
-            />
+          <EdgeFadeShadows bottomHeight={120} />
 
-            <SaveFlowSheet
-              sheetRef={saveSheetRef}
-              stepCount={actionsToSave.length}
-              initialValues={initialFormValues}
-              onSubmit={handleSave}
-              onDismiss={() => setPendingConfirmActions(null)}
-            />
-          </View>
-        </BottomSheetModalProvider>
+          <FloatingHeader
+            title={t('recorder.title')}
+            subtitle={
+              recordingState === 'recording'
+                ? t('recorder.stepsCaptured', { count: draftActions.length })
+                : recordingState === 'paused'
+                  ? t('recorder.paused')
+                  : undefined
+            }
+            leftAction="close"
+            onLeftPress={handleClose}
+            onConfirmPress={triggerConfirm}
+            confirmDisabled={draftActions.length === 0}
+          />
+
+          <RecorderDock
+            recordingState={recordingState}
+            mode={mode}
+            stepCount={draftActions.length}
+            onStart={() => void automationEngine.startRecording(mode)}
+            onPauseResume={() =>
+              recordingState === 'paused'
+                ? void automationEngine.resumeRecording()
+                : void automationEngine.pauseRecording()
+            }
+            onConfirm={triggerConfirm}
+            onCancel={() => void automationEngine.cancelRecording()}
+          />
+        </View>
       </GestureHandlerRootView>
     </Modal>
   );

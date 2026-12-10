@@ -197,6 +197,7 @@ export function FlowDetailScreen() {
         <Sortable.Grid
           columns={1}
           customHandle
+          dragActivationDelay={0}
           rowGap={10}
           data={flow.actions}
           keyExtractor={(item) => item.id}

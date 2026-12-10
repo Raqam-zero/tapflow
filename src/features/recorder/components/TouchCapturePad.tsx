@@ -1,8 +1,10 @@
 import * as Haptics from 'expo-haptics';
+import { Clock, CornerUpLeft, Fingerprint, Home } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { FlowAction } from '@/shared/types/flow';
@@ -12,6 +14,7 @@ interface TouchCapturePadProps {
   actions: FlowAction[];
   isRecording: boolean;
   onCapture: (action: FlowAction) => void;
+  onSystemStep: (type: 'back' | 'home' | 'wait', label: string) => void;
   height?: number;
 }
 
@@ -19,11 +22,13 @@ export function TouchCapturePad({
   actions,
   isRecording,
   onCapture,
-  height = 290,
+  onSystemStep,
+  height = 210,
 }: TouchCapturePadProps) {
   const tokens = useDesignTokens();
-  const { t } = useAppI18n();
+  const { t, isRTL } = useAppI18n();
   const [size, setSize] = useState({ width: 320, height });
+  const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
 
   const lastActionAtRef = useRef<number>(0);
   const lastTapRef = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -117,81 +122,132 @@ export function TouchCapturePad({
 
   return (
     <View
-      onLayout={(e) => {
-        const { width, height: h } = e.nativeEvent.layout;
-        if (width > 0 && h > 0) setSize({ width, height: h });
-      }}
-      onStartShouldSetResponder={() => isRecording}
-      onMoveShouldSetResponder={() => isRecording}
-      onResponderGrant={handleTouchStart}
-      onResponderRelease={handleTouchEnd}
-      style={{ height }}
-      className={`rounded-[24px] overflow-hidden bg-card border ${
-        isRecording ? 'border-accent-stroke' : 'border-border-subtle'
+      className={`rounded-[24px] overflow-hidden bg-card ${
+        isRecording ? 'border border-accent-stroke' : ''
       }`}
     >
-      <View pointerEvents="none" className="flex-1 items-center justify-center px-6">
-        {visualSteps.length === 0 ? (
-          <Text className="text-[13px] font-sans text-ink-muted text-center">
-            {isRecording
-              ? t('recorder.padHintRecording')
-              : t('recorder.padHintIdle')}
-          </Text>
-        ) : null}
+      <View
+        onLayout={(e) => {
+          const { width, height: h } = e.nativeEvent.layout;
+          if (width > 0 && h > 0) setSize({ width, height: h });
+        }}
+        onStartShouldSetResponder={() => isRecording}
+        onMoveShouldSetResponder={() => isRecording}
+        onResponderGrant={handleTouchStart}
+        onResponderRelease={handleTouchEnd}
+        style={{ height }}
+      >
+        <View pointerEvents="none" className="flex-1 items-center justify-center px-6 gap-2.5">
+          {visualSteps.length === 0 ? (
+            <>
+              <Fingerprint
+                size={32}
+                color={isRecording ? tokens.accentInk : tokens.inkMuted}
+                strokeWidth={1.7}
+              />
+              <Text className="text-[13px] font-sans text-ink-muted text-center">
+                {isRecording
+                  ? t('recorder.padHintRecording')
+                  : t('recorder.padHintIdle')}
+              </Text>
+            </>
+          ) : null}
+        </View>
+
+        <Svg
+          pointerEvents="none"
+          width={size.width}
+          height={size.height}
+          style={StyleSheet.absoluteFill}
+        >
+          {visualSteps.map((step, i) => {
+            const cx = step.x * size.width;
+            const cy = step.y * size.height;
+            return (
+              <React.Fragment key={step.id}>
+                {step.type === 'swipe' && step.endX != null && step.endY != null ? (
+                  <>
+                    <Line
+                      x1={cx}
+                      y1={cy}
+                      x2={step.endX * size.width}
+                      y2={step.endY * size.height}
+                      stroke={tokens.accentStroke}
+                      strokeWidth={2.5}
+                      strokeDasharray="6 4"
+                    />
+                    <Circle
+                      cx={step.endX * size.width}
+                      cy={step.endY * size.height}
+                      r={5}
+                      fill={tokens.accentStroke}
+                    />
+                  </>
+                ) : null}
+                <Circle
+                  cx={cx}
+                  cy={cy}
+                  r={12}
+                  fill={tokens.accent}
+                />
+                <SvgText
+                  x={cx}
+                  y={cy + 4}
+                  fill={tokens.onAccent}
+                  fontSize={10}
+                  fontWeight="700"
+                  textAnchor="middle"
+                >
+                  {i + 1}
+                </SvgText>
+              </React.Fragment>
+            );
+          })}
+        </Svg>
       </View>
 
-      <Svg
-        pointerEvents="none"
-        width={size.width}
-        height={size.height}
-        style={StyleSheet.absoluteFill}
+      {/* Compact ghost quick-actions bar integrated into the bottom of the pad */}
+      <View
+        className={`${rowDir} items-center justify-around py-2.5 px-3 bg-well/60 ${
+          !isRecording ? 'opacity-40' : ''
+        }`}
       >
-        {visualSteps.map((step, i) => {
-          const cx = step.x * size.width;
-          const cy = step.y * size.height;
-          return (
-            <React.Fragment key={step.id}>
-              {step.type === 'swipe' && step.endX != null && step.endY != null ? (
-                <>
-                  <Line
-                    x1={cx}
-                    y1={cy}
-                    x2={step.endX * size.width}
-                    y2={step.endY * size.height}
-                    stroke={tokens.accentStroke}
-                    strokeWidth={2.5}
-                    strokeDasharray="6 4"
-                  />
-                  <Circle
-                    cx={step.endX * size.width}
-                    cy={step.endY * size.height}
-                    r={6}
-                    fill={tokens.accentStroke}
-                  />
-                </>
-              ) : null}
-              <Circle
-                cx={cx}
-                cy={cy}
-                r={13}
-                fill={tokens.accentTint}
-                stroke={tokens.accentStroke}
-                strokeWidth={2}
-              />
-              <SvgText
-                x={cx}
-                y={cy + 4}
-                fill={tokens.ink}
-                fontSize={10}
-                fontWeight="700"
-                textAnchor="middle"
-              >
-                {i + 1}
-              </SvgText>
-            </React.Fragment>
-          );
-        })}
-      </Svg>
+        <ScalePressable
+          disabled={!isRecording}
+          scaleTo={0.93}
+          onPress={() => onSystemStep('back', t('actions.back'))}
+          className={`${rowDir} items-center gap-1.5 px-3 py-1.5 rounded-full`}
+        >
+          <CornerUpLeft size={14} color={tokens.ink} />
+          <Text className="text-[12px] font-semibold text-ink">
+            {t('recorder.back')}
+          </Text>
+        </ScalePressable>
+
+        <ScalePressable
+          disabled={!isRecording}
+          scaleTo={0.93}
+          onPress={() => onSystemStep('home', t('actions.home'))}
+          className={`${rowDir} items-center gap-1.5 px-3 py-1.5 rounded-full`}
+        >
+          <Home size={14} color={tokens.ink} />
+          <Text className="text-[12px] font-semibold text-ink">
+            {t('recorder.home')}
+          </Text>
+        </ScalePressable>
+
+        <ScalePressable
+          disabled={!isRecording}
+          scaleTo={0.93}
+          onPress={() => onSystemStep('wait', `${t('actions.wait')} 1s`)}
+          className={`${rowDir} items-center gap-1.5 px-3 py-1.5 rounded-full`}
+        >
+          <Clock size={14} color={tokens.accentInk} />
+          <Text className="text-[12px] font-semibold text-ink">
+            {t('recorder.delay1s')}
+          </Text>
+        </ScalePressable>
+      </View>
     </View>
   );
 }

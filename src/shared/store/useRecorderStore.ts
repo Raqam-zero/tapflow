@@ -22,6 +22,7 @@ interface RecorderStoreState {
   setRecordingState: (state: 'idle' | 'recording' | 'paused', mode?: EngineMode) => void;
   appendDraftAction: (action: FlowAction) => void;
   removeDraftAction: (actionId: string) => void;
+  reorderDraftActions: (actions: FlowAction[]) => void;
   clearDraftActions: () => void;
   setPendingConfirmActions: (actions: FlowAction[] | null) => void;
   updatePlayback: (patch: Partial<ActivePlaybackState>) => void;
@@ -71,6 +72,7 @@ export const useRecorderStore = create<RecorderStoreState>((set) => ({
     set((state) => ({
       draftActions: state.draftActions.filter((a) => a.id !== actionId),
     })),
+  reorderDraftActions: (draftActions) => set({ draftActions }),
   clearDraftActions: () =>
     set({ draftActions: [], recordingState: 'idle' }),
   setPendingConfirmActions: (pendingConfirmActions) =>

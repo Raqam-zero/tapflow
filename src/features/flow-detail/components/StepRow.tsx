@@ -1,8 +1,8 @@
 import {
+  ArrowUpDown,
   Clock,
   CornerUpLeft,
   Fingerprint,
-  GripVertical,
   Home,
   Keyboard,
   Layers,
@@ -85,8 +85,8 @@ export function StepRow({
       }`}
     >
       <Sortable.Handle>
-        <View className="w-7 h-10 items-center justify-center">
-          <GripVertical size={18} color={tokens.inkMuted} />
+        <View className="w-8 h-10 items-center justify-center">
+          <ArrowUpDown size={16} color={tokens.inkMuted} />
         </View>
       </Sortable.Handle>
 
