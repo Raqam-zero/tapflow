@@ -95,4 +95,9 @@ export const ACTION_LABELS: Record<ActionType, string> = {
   home: 'Home',
   recents: 'Recents',
   wait: 'Delay',
+  open_url: 'Open URL',
+  wait_app: 'Wait for App',
+  click_element: 'Click Element',
+  wait_element: 'Wait for Element',
+  show_message: 'Show Toast',
 };

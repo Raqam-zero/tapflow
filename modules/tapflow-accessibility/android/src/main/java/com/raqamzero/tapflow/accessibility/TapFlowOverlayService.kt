@@ -358,6 +358,14 @@ class TapFlowOverlayService : Service() {
     }
   }
 
+  fun finishOnly() {
+    mainHandler.post {
+      removeHud()
+      stopForeground(STOP_FOREGROUND_REMOVE)
+      stopSelf()
+    }
+  }
+
   private fun bringHostAppToForeground() {
     val launchIntent = packageManager.getLaunchIntentForPackage(applicationContext.packageName)
     if (launchIntent != null) {

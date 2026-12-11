@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import {
-  CircleDot,
   History,
   Layers,
   Moon,
@@ -8,14 +7,15 @@ import {
   Settings,
   Sun,
 } from 'lucide-react-native';
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { FlowGridCard } from '@/features/flows/components/FlowGridCard';
 import { EngineStatusCard } from '@/features/home/components/EngineStatusCard';
+import { QuickRecordCard } from '@/features/home/components/QuickRecordCard';
+import { AppPickerModal } from '@/shared/components/AppPickerModal';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import { FloatingHeader } from '@/shared/components/FloatingHeader';
 import { useFloatingFooterOffset } from '@/shared/components/FloatingTabBar';
-import { PillButton } from '@/shared/components/PillButton';
 import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
@@ -29,6 +29,7 @@ export function HomeScreen() {
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
   const bottomOffset = useFloatingFooterOffset();
+  const [appPickerOpen, setAppPickerOpen] = useState(false);
 
   const flows = useFlowStore((s) => s.flows);
   const runs = useFlowStore((s) => s.runs);
@@ -36,6 +37,15 @@ export function HomeScreen() {
   const playback = useRecorderStore((s) => s.playback);
   const openRecorder = useRecorderStore((s) => s.openRecorder);
   const setThemePreference = useSettingsStore((s) => s.setThemePreference);
+  const recordingMode = useSettingsStore((s) => s.recordingMode);
+  const updateRecordingFilters = useSettingsStore(
+    (s) => s.updateRecordingFilters
+  );
+
+  const nativeReady =
+    permissions.isNativeAvailable &&
+    permissions.accessibilityEnabled &&
+    permissions.overlayEnabled;
 
   const totalReplays = flows.reduce((sum, f) => sum + f.runCount, 0);
   const recentFlows = flows.slice(0, 4);
@@ -49,6 +59,24 @@ export function HomeScreen() {
       return;
     }
     router.push({ pathname: '/flow/[id]', params: { id: flow.id, autoplay: '1' } });
+  };
+
+  const handleRecordInApp = () => {
+    if (!nativeReady) {
+      router.push('/(tabs)/settings');
+      return;
+    }
+    setAppPickerOpen(true);
+  };
+
+  const handleRecordAnywhere = () => {
+    if (nativeReady) {
+      void automationEngine.startRecording('native_android', {
+        forceMinimize: true,
+      });
+    } else {
+      openRecorder();
+    }
   };
 
   return (
@@ -100,23 +128,13 @@ export function HomeScreen() {
           onConfigure={() => router.push('/(tabs)/settings')}
         />
 
-        <PillButton
-          label={t('home.quickRecordHud')}
-          variant="primary"
-          leftIcon={
-            <CircleDot size={18} color={tokens.onAccent} strokeWidth={2.5} />
+        <QuickRecordCard
+          recordingMode={recordingMode}
+          onChangeMode={(mode) =>
+            updateRecordingFilters({ recordingMode: mode })
           }
-          onPress={() => {
-            if (
-              permissions.isNativeAvailable &&
-              permissions.accessibilityEnabled &&
-              permissions.overlayEnabled
-            ) {
-              void automationEngine.startRecording('native_android', true);
-            } else {
-              openRecorder();
-            }
-          }}
+          onRecordInApp={handleRecordInApp}
+          onRecordAnywhere={handleRecordAnywhere}
         />
 
         <View className={`${rowDir} gap-3`}>
@@ -182,9 +200,6 @@ export function HomeScreen() {
                     onPress={() =>
                       router.push({ pathname: '/flow/[id]', params: { id: flow.id } })
                     }
-                    onLongPress={() =>
-                      router.push({ pathname: '/flow/[id]', params: { id: flow.id } })
-                    }
                     onPlayPress={() => handlePlay(flow)}
                   />
                 </View>
@@ -192,20 +207,29 @@ export function HomeScreen() {
             </View>
           </View>
         ) : (
-          <ScalePressable
-            onPress={openRecorder}
-            scaleTo={0.97}
-            className={`bg-card border border-border-subtle rounded-[24px] p-5 ${rowDir} items-center gap-3`}
-          >
-            <Play size={22} color={tokens.accentInk} />
-            <Text className={`text-[14px] font-semibold text-ink flex-1 ${textAlign}`}>
+          <View className="bg-card border border-border-subtle rounded-[24px] p-6 items-center gap-2">
+            <Play size={22} color={tokens.inkMuted} />
+            <Text className="text-[13px] font-sans text-ink-secondary text-center">
               {t('home.emptyQuickRun')}
             </Text>
-          </ScalePressable>
+          </View>
         )}
       </ScrollView>
 
       <EdgeFadeShadows showTop={false} />
+
+      <AppPickerModal
+        visible={appPickerOpen}
+        onClose={() => setAppPickerOpen(false)}
+        onSelect={(app) => {
+          setAppPickerOpen(false);
+          void automationEngine.startRecording('native_android', {
+            forceMinimize: true,
+            targetPackageName: app.packageName,
+            targetAppName: app.appName,
+          });
+        }}
+      />
     </View>
   );
 }

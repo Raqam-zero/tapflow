@@ -1,13 +1,18 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
+  CalendarClock,
+  Gauge,
   Pause,
   Pencil,
   Play,
   Plus,
+  Repeat,
+  Share2,
   SlidersHorizontal,
   Square,
   Trash2,
+  Zap,
 } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -22,11 +27,14 @@ import {
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
+import { AutomationRulesSheet } from '@/features/flow-detail/components/AutomationRulesSheet';
 import { EditStepSheet } from '@/features/flow-detail/components/EditStepSheet';
+import { InsertActionSheet } from '@/features/flow-detail/components/InsertActionSheet';
 import { PlaybackSheet } from '@/features/flow-detail/components/PlaybackSheet';
 import { ReplayCanvas } from '@/features/flow-detail/components/ReplayCanvas';
 import { StepRow } from '@/features/flow-detail/components/StepRow';
 import { SaveFlowSheet } from '@/features/recorder/components/SaveFlowSheet';
+import { AppPickerModal } from '@/shared/components/AppPickerModal';
 import { ConfirmDeleteSheet } from '@/shared/components/ConfirmDeleteSheet';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import {
@@ -34,13 +42,14 @@ import {
   useFloatingHeaderOffset,
 } from '@/shared/components/FloatingHeader';
 import { PillButton } from '@/shared/components/PillButton';
+import { ScalePressable } from '@/shared/components/ScalePressable';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { useAppI18n } from '@/shared/i18n';
 import type { SaveFlowValues } from '@/shared/schemas/flowSchemas';
 import { automationEngine } from '@/shared/services/automationEngine';
 import { useFlowStore } from '@/shared/store/useFlowStore';
 import { useRecorderStore } from '@/shared/store/useRecorderStore';
-import type { FlowAction } from '@/shared/types/flow';
+import type { ActionType, FlowAction } from '@/shared/types/flow';
 import {
   computeFlowDurationMs,
   createActionId,
@@ -71,10 +80,15 @@ export function FlowDetailScreen() {
 
   const [editingStep, setEditingStep] = useState<FlowAction | null>(null);
   const [visibleCount, setVisibleCount] = useState(10);
+  const [pendingAppActionType, setPendingAppActionType] = useState<
+    'app_launch' | 'wait_app' | null
+  >(null);
   const autoPlayedRef = useRef(false);
 
   const editFlowRef = useRef<BottomSheetModal>(null);
   const playbackSheetRef = useRef<BottomSheetModal>(null);
+  const rulesSheetRef = useRef<BottomSheetModal>(null);
+  const insertActionRef = useRef<BottomSheetModal>(null);
   const editStepRef = useRef<BottomSheetModal>(null);
   const deleteSheetRef = useRef<BottomSheetModal>(null);
 
@@ -157,6 +171,13 @@ export function FlowDetailScreen() {
 
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const duration = formatDurationMs(computeFlowDurationMs(flow));
+  const repeatLabel =
+    flow.playback.repeatMode === 'duration' && flow.playback.repeatDurationMinutes
+      ? t('detail.durationShort', { min: flow.playback.repeatDurationMinutes })
+      : flow.playback.repeatMode === 'infinite' || flow.playback.repeatCount === 0
+        ? '∞'
+        : `${flow.playback.repeatCount}×`;
+
   const statusLabel = isActive
     ? playback.status === 'countdown'
       ? t('detail.startingIn', { seconds: playback.countdownRemaining })
@@ -166,23 +187,54 @@ export function FlowDetailScreen() {
             current: playback.currentStepIndex + 1,
             total: playback.totalSteps,
           })
-    : `${flow.targetAppName} · ${flow.playback.speedMultiplier}× · ${
-        flow.playback.repeatCount === 0 ? '∞' : `${flow.playback.repeatCount}×`
-      } · ${duration}`;
+    : `${flow.targetAppName} · ${flow.playback.speedMultiplier}× · ${repeatLabel} · ${duration}`;
 
-  const addWaitStep = () => {
-    addStep(flow.id, {
-      id: createActionId('wait'),
-      type: 'wait',
+  const handleInsertAction = (type: ActionType) => {
+    if (type === 'app_launch' || type === 'wait_app') {
+      setPendingAppActionType(type);
+      return;
+    }
+
+    const created: FlowAction = {
+      id: createActionId(type),
+      type,
       timestamp: getNowMs(),
-      delayMs: 200,
-      durationMs: 1000,
+      delayMs: 300,
+      durationMs:
+        type === 'wait'
+          ? 1000
+          : type === 'wait_element'
+            ? 8000
+            : type === 'long_press'
+              ? 650
+              : type === 'swipe'
+                ? 340
+                : 90,
       x: 0.5,
-      y: 0.5,
+      y: type === 'swipe' ? 0.72 : 0.5,
+      endX: type === 'swipe' ? 0.5 : null,
+      endY: type === 'swipe' ? 0.28 : null,
       screenWidth: 1080,
       screenHeight: 2400,
-      targetLabel: `${t('actions.wait')} 1.0s`,
-    });
+      targetLabel: t(`actions.${type}`),
+      textValue: type === 'show_message' ? flow.name : null,
+      url: type === 'open_url' ? 'https://' : null,
+    };
+
+    addStep(flow.id, created);
+    setVisibleCount((prev) => Math.max(prev, flow.actions.length + 1));
+
+    const needsImmediateEdit =
+      type === 'text_input' ||
+      type === 'open_url' ||
+      type === 'click_element' ||
+      type === 'wait_element' ||
+      type === 'show_message' ||
+      type === 'tap';
+    if (needsImmediateEdit) {
+      setEditingStep(created);
+      setTimeout(() => editStepRef.current?.present(), 180);
+    }
   };
 
   const hasMoreSteps = visibleSteps.length < flow.actions.length;
@@ -208,19 +260,111 @@ export function FlowDetailScreen() {
             statusLabel={statusLabel}
           />
 
+          {/* ReMouse-inspired quick control strip: Speed, Repeat, Schedule, Trigger */}
+          <View className={`${rowDir} gap-2`}>
+            <ScalePressable
+              scaleTo={0.95}
+              containerClassName="flex-1"
+              onPress={() => playbackSheetRef.current?.present()}
+              className="bg-card border border-border-subtle rounded-[16px] py-2.5 px-2 items-center gap-1"
+            >
+              <Gauge size={15} color={tokens.accentInk} />
+              <Text className="text-[11px] font-medium text-ink-muted">
+                {t('detail.chipSpeed')}
+              </Text>
+              <Text className="text-[13px] font-bold text-ink">
+                {flow.playback.speedMultiplier}×
+              </Text>
+            </ScalePressable>
+
+            <ScalePressable
+              scaleTo={0.95}
+              containerClassName="flex-1"
+              onPress={() => playbackSheetRef.current?.present()}
+              className="bg-card border border-border-subtle rounded-[16px] py-2.5 px-2 items-center gap-1"
+            >
+              <Repeat size={15} color={tokens.accentInk} />
+              <Text className="text-[11px] font-medium text-ink-muted">
+                {t('detail.chipRepeat')}
+              </Text>
+              <Text className="text-[13px] font-bold text-ink">
+                {repeatLabel}
+              </Text>
+            </ScalePressable>
+
+            <ScalePressable
+              scaleTo={0.95}
+              containerClassName="flex-1"
+              onPress={() => rulesSheetRef.current?.present()}
+              className={`rounded-[16px] py-2.5 px-2 items-center gap-1 border ${
+                flow.schedule?.enabled
+                  ? 'bg-accent-tint border-accent-stroke'
+                  : 'bg-card border-border-subtle'
+              }`}
+            >
+              <CalendarClock
+                size={15}
+                color={flow.schedule?.enabled ? tokens.accentInk : tokens.inkSecondary}
+              />
+              <Text className="text-[11px] font-medium text-ink-muted">
+                {t('detail.chipSchedule')}
+              </Text>
+              <Text
+                numberOfLines={1}
+                className="text-[12px] font-bold text-ink"
+              >
+                {flow.schedule?.enabled
+                  ? flow.schedule.mode === 'daily'
+                    ? `${String(flow.schedule.dailyHour ?? 8).padStart(2, '0')}:00`
+                    : t('detail.durationShort', {
+                        min: flow.schedule.delayMinutes ?? 5,
+                      })
+                  : t('detail.scheduleOff')}
+              </Text>
+            </ScalePressable>
+
+            <ScalePressable
+              scaleTo={0.95}
+              containerClassName="flex-1"
+              onPress={() => rulesSheetRef.current?.present()}
+              className={`rounded-[16px] py-2.5 px-2 items-center gap-1 border ${
+                flow.trigger?.enabled
+                  ? 'bg-accent-tint border-accent-stroke'
+                  : 'bg-card border-border-subtle'
+              }`}
+            >
+              <Zap
+                size={15}
+                color={flow.trigger?.enabled ? tokens.accentInk : tokens.inkSecondary}
+              />
+              <Text className="text-[11px] font-medium text-ink-muted">
+                {t('detail.chipTrigger')}
+              </Text>
+              <Text
+                numberOfLines={1}
+                className="text-[12px] font-bold text-ink"
+              >
+                {flow.trigger?.enabled
+                  ? flow.trigger.appName
+                  : t('detail.triggerOff')}
+              </Text>
+            </ScalePressable>
+          </View>
+
           <View className={`${rowDir} items-center justify-between px-0.5`}>
             <Text className="text-[15px] font-bold text-ink">
               {t('detail.stepsTitle', { count: flow.actions.length })}
             </Text>
-            <Pressable
-              onPress={addWaitStep}
-              className={`px-3 py-1.5 rounded-full bg-well ${rowDir} items-center gap-1`}
+            <ScalePressable
+              scaleTo={0.94}
+              onPress={() => insertActionRef.current?.present()}
+              className={`px-3.5 py-1.5 rounded-full bg-well ${rowDir} items-center gap-1.5`}
             >
-              <Plus size={13} color={tokens.accentInk} />
+              <Plus size={14} color={tokens.accentInk} />
               <Text className="text-[12px] font-semibold text-ink">
-                {t('detail.addDelay')}
+                {t('detail.insertAction')}
               </Text>
-            </Pressable>
+            </ScalePressable>
           </View>
         </View>
 
@@ -262,20 +406,30 @@ export function FlowDetailScreen() {
         onLeftPress={() => router.back()}
         rightSlot={
           <View className="flex-row items-center gap-1.5">
-            <Pressable
+            <ScalePressable
+              accessibilityLabel={t('flows.exportScript')}
+              scaleTo={0.92}
+              onPress={() => void automationEngine.shareFlowScript(flow)}
+              className="w-10 h-10 rounded-full bg-well items-center justify-center"
+            >
+              <Share2 size={16} color={tokens.ink} />
+            </ScalePressable>
+            <ScalePressable
               accessibilityLabel={t('recorder.editTitle')}
+              scaleTo={0.92}
               onPress={() => editFlowRef.current?.present()}
               className="w-10 h-10 rounded-full bg-well items-center justify-center"
             >
               <Pencil size={16} color={tokens.ink} />
-            </Pressable>
-            <Pressable
+            </ScalePressable>
+            <ScalePressable
               accessibilityLabel={t('flows.deleteRecording')}
+              scaleTo={0.92}
               onPress={() => deleteSheetRef.current?.present()}
               className="w-10 h-10 rounded-full bg-danger-tint items-center justify-center"
             >
               <Trash2 size={16} color={tokens.danger} />
-            </Pressable>
+            </ScalePressable>
           </View>
         }
       />
@@ -377,6 +531,49 @@ export function FlowDetailScreen() {
         }}
       />
 
+      <AutomationRulesSheet
+        key={`${flow.id}-${flow.updatedAt}`}
+        sheetRef={rulesSheetRef}
+        initialSchedule={flow.schedule}
+        initialTrigger={flow.trigger}
+        defaultPackageName={flow.targetPackageName}
+        defaultAppName={flow.targetAppName}
+        onSave={({ schedule, trigger }) => {
+          updateFlow(flow.id, { schedule, trigger });
+          void automationEngine.syncAppTriggers();
+        }}
+      />
+
+      <InsertActionSheet
+        sheetRef={insertActionRef}
+        onPickAction={handleInsertAction}
+      />
+
+      <AppPickerModal
+        visible={pendingAppActionType !== null}
+        onClose={() => setPendingAppActionType(null)}
+        onSelect={(app) => {
+          const actionType = pendingAppActionType;
+          setPendingAppActionType(null);
+          if (!actionType) return;
+          addStep(flow.id, {
+            id: createActionId(actionType),
+            type: actionType,
+            timestamp: getNowMs(),
+            delayMs: 300,
+            durationMs: actionType === 'wait_app' ? 10000 : 1400,
+            x: 0.5,
+            y: 0.5,
+            screenWidth: 1080,
+            screenHeight: 2400,
+            packageName: app.packageName,
+            appName: app.appName,
+            targetLabel: `${t(`actions.${actionType}`)} ${app.appName}`,
+          });
+          setVisibleCount((prev) => Math.max(prev, flow.actions.length + 1));
+        }}
+      />
+
       <EditStepSheet
         sheetRef={editStepRef}
         step={editingStep}
@@ -394,6 +591,7 @@ export function FlowDetailScreen() {
         onConfirm={() => {
           if (isActive) void automationEngine.stopPlayback();
           deleteFlow(flow.id);
+          void automationEngine.syncAppTriggers();
           router.replace('/(tabs)/flows');
         }}
       />

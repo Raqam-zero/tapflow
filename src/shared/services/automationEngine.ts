@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
+import { Platform, Share } from 'react-native';
 import { TapFlowAccessibility } from '@modules/tapflow-accessibility';
 import i18n from '@/shared/i18n';
 import { useFlowStore } from '@/shared/store/useFlowStore';
@@ -13,9 +13,17 @@ import type {
   PlaybackConfig,
 } from '@/shared/types/flow';
 
+export interface StartRecordingParams {
+  forceMinimize?: boolean;
+  targetPackageName?: string;
+  targetAppName?: string;
+}
+
 let listenersBound = false;
 let cancelPadReplay = false;
 let pausePadReplay = false;
+let schedulerTimer: ReturnType<typeof setInterval> | null = null;
+let pendingQueue: AutomationFlow[] = [];
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -82,6 +90,26 @@ export const automationEngine = {
       pulseHaptic('success');
     });
 
+    TapFlowAccessibility.addListener('onAppTriggerFired', (event) => {
+      const flow = useFlowStore
+        .getState()
+        .flows.find((f) => f.id === event.flowId);
+      if (flow) {
+        useRecorderStore.getState().updatePlayback({
+          status: 'playing',
+          flowId: flow.id,
+          flowName: flow.name,
+          countdownRemaining: 0,
+          currentStepIndex: 0,
+          totalSteps: flow.actions.length,
+          currentLoop: 1,
+          totalLoops: flow.playback.repeatCount,
+          activeAction: flow.actions[0] ?? null,
+          mode: 'native_android',
+        });
+      }
+    });
+
     TapFlowAccessibility.addListener('onPlaybackProgress', (event) => {
       const store = useRecorderStore.getState();
       const flow = useFlowStore
@@ -117,22 +145,105 @@ export const automationEngine = {
       }
       store.resetPlayback();
       pulseHaptic('success');
+
+      if (event.status === 'completed' && pendingQueue.length > 0) {
+        const nextFlow = pendingQueue.shift();
+        if (nextFlow) {
+          setTimeout(() => {
+            void this.playFlow(nextFlow, { countdownSeconds: 0 });
+          }, 500);
+        }
+      } else if (event.status === 'stopped') {
+        pendingQueue = [];
+      }
     });
 
     TapFlowAccessibility.addListener('onPlaybackError', (event) => {
       const store = useRecorderStore.getState();
+      pendingQueue = [];
       store.setLastError(event.message);
       store.resetPlayback();
     });
   },
 
+  async syncAppTriggers(): Promise<void> {
+    if (!TapFlowAccessibility.isAvailable()) return;
+    const settings = useSettingsStore.getState();
+    const flows = useFlowStore.getState().flows;
+    const triggers = flows
+      .filter((f) => f.trigger?.enabled && Boolean(f.trigger.packageName) && f.actions.length > 0)
+      .map((f) => ({
+        flowId: f.id,
+        packageName: f.trigger!.packageName,
+        actions: f.actions,
+        options: {
+          speedMultiplier: f.playback.speedMultiplier,
+          repeatCount: f.playback.repeatCount,
+          repeatMode: f.playback.repeatMode ?? (f.playback.repeatCount === 0 ? 'infinite' : 'count'),
+          repeatDurationMinutes: f.playback.repeatDurationMinutes ?? 0,
+          loopDelayMs: f.playback.loopDelayMs,
+          showTouchMarkers: f.playback.showTouchMarkers,
+          smartMode: settings.recordingMode === 'smart',
+          onCompleteAction: f.playback.onCompleteAction ?? settings.defaultOnComplete,
+        },
+      }));
+    await TapFlowAccessibility.syncAppTriggers(triggers);
+  },
+
+  // Polls scheduled flows while TapFlow is active and triggers due recordings.
+  startSchedulerLoop(): void {
+    if (schedulerTimer) return;
+    schedulerTimer = setInterval(() => {
+      const recState = useRecorderStore.getState();
+      if (recState.recordingState !== 'idle' || recState.playback.status !== 'idle') {
+        return;
+      }
+      const now = Date.now();
+      const flows = useFlowStore.getState().flows;
+      for (const flow of flows) {
+        const sched = flow.schedule;
+        if (!sched?.enabled || flow.actions.length === 0) continue;
+        if (sched.nextRunAt && sched.nextRunAt <= now) {
+          if (sched.mode === 'daily') {
+            const nextDate = new Date(sched.nextRunAt);
+            nextDate.setDate(nextDate.getDate() + 1);
+            useFlowStore.getState().updateFlow(flow.id, {
+              schedule: { ...sched, nextRunAt: nextDate.getTime() },
+            });
+          } else {
+            useFlowStore.getState().updateFlow(flow.id, {
+              schedule: { ...sched, enabled: false, nextRunAt: null },
+            });
+          }
+          void this.playFlow(flow, { countdownSeconds: 1 });
+          break;
+        }
+      }
+    }, 4000);
+  },
+
+  stopSchedulerLoop(): void {
+    if (schedulerTimer) {
+      clearInterval(schedulerTimer);
+      schedulerTimer = null;
+    }
+  },
+
   openAccessibilitySettings: () => TapFlowAccessibility.openAccessibilitySettings(),
   openOverlaySettings: () => TapFlowAccessibility.openOverlaySettings(),
 
-  async startRecording(mode: EngineMode, forceMinimize = false): Promise<boolean> {
+  async startRecording(
+    mode: EngineMode,
+    optionsOrForceMinimize: boolean | StartRecordingParams = false
+  ): Promise<boolean> {
     const store = useRecorderStore.getState();
     store.clearDraftActions();
     store.setLastError(null);
+
+    const opts: StartRecordingParams =
+      typeof optionsOrForceMinimize === 'boolean'
+        ? { forceMinimize: optionsOrForceMinimize }
+        : optionsOrForceMinimize;
 
     if (mode === 'native_android') {
       const perms = await this.refreshPermissions();
@@ -140,8 +251,18 @@ export const automationEngine = {
         store.setLastError(i18n.t('errors.permissionsRequired'));
         return false;
       }
-      const minimize = forceMinimize || useSettingsStore.getState().minimizeOnRecord;
-      const ok = await TapFlowAccessibility.startRecording(minimize);
+      const settings = useSettingsStore.getState();
+      const minimize = Boolean(opts.forceMinimize) || settings.minimizeOnRecord;
+      const ok = await TapFlowAccessibility.startRecordingWithOptions({
+        minimizeApp: minimize,
+        targetPackageName: opts.targetPackageName ?? null,
+        targetAppName: opts.targetAppName ?? null,
+        smartMode: settings.recordingMode === 'smart',
+        recordClicks: settings.recordClicks,
+        recordScrolls: settings.recordScrolls,
+        recordText: settings.recordText,
+        recordDelays: settings.recordDelays,
+      });
       if (ok) {
         store.setRecordingState('recording', 'native_android');
         pulseHaptic('medium');
@@ -195,15 +316,32 @@ export const automationEngine = {
     store.clearDraftActions();
   },
 
+  async playFlowQueue(flows: AutomationFlow[]): Promise<void> {
+    const valid = flows.filter((f) => f.actions.length > 0);
+    if (valid.length === 0) return;
+    pendingQueue = valid.slice(1);
+    await this.playFlow(valid[0]);
+  },
+
   async playFlow(
     flow: AutomationFlow,
     overrideConfig?: Partial<PlaybackConfig>,
     preferredMode?: EngineMode
   ): Promise<void> {
     if (flow.actions.length === 0) return;
-    await this.stopPlayback();
+    await this.stopPlayback(false);
 
-    const config: PlaybackConfig = { ...flow.playback, ...overrideConfig };
+    const settings = useSettingsStore.getState();
+    const config: PlaybackConfig = {
+      ...flow.playback,
+      ...overrideConfig,
+    };
+    const repeatMode =
+      config.repeatMode ?? (config.repeatCount === 0 ? 'infinite' : 'count');
+    const repeatDurationMinutes = config.repeatDurationMinutes ?? 0;
+    const onCompleteAction =
+      config.onCompleteAction ?? settings.defaultOnComplete ?? 'return_app';
+
     const perms = await this.refreshPermissions();
     const canRunNative =
       Platform.OS === 'android' &&
@@ -229,12 +367,13 @@ export const automationEngine = {
           flowName: flow.name,
           countdownRemaining: sec,
           totalSteps: flow.actions.length,
-          totalLoops: config.repeatCount,
+          totalLoops: repeatMode === 'count' ? config.repeatCount : 0,
           mode,
         });
         pulseHaptic('light');
         if (!(await waitInterruptible(1000))) {
           store.resetPlayback();
+          pendingQueue = [];
           return;
         }
       }
@@ -249,15 +388,19 @@ export const automationEngine = {
         currentStepIndex: 0,
         totalSteps: flow.actions.length,
         currentLoop: 1,
-        totalLoops: config.repeatCount,
+        totalLoops: repeatMode === 'count' ? config.repeatCount : 0,
         activeAction: flow.actions[0],
         mode: 'native_android',
       });
       await TapFlowAccessibility.startPlayback(flow.actions, {
         speedMultiplier: config.speedMultiplier,
         repeatCount: config.repeatCount,
+        repeatMode,
+        repeatDurationMinutes,
         loopDelayMs: config.loopDelayMs,
         showTouchMarkers: config.showTouchMarkers,
+        smartMode: settings.recordingMode === 'smart',
+        onCompleteAction: pendingQueue.length > 0 ? 'stay' : onCompleteAction,
       });
       return;
     }
@@ -266,7 +409,14 @@ export const automationEngine = {
     cancelPadReplay = false;
     pausePadReplay = false;
     const startedAt = Date.now();
-    const totalLoops = config.repeatCount <= 0 ? 50 : config.repeatCount;
+    const deadlineMs =
+      repeatMode === 'duration' && repeatDurationMinutes > 0
+        ? startedAt + repeatDurationMinutes * 60_000
+        : Number.MAX_SAFE_INTEGER;
+    const totalLoops =
+      repeatMode === 'infinite' || repeatMode === 'duration'
+        ? 50
+        : Math.max(1, config.repeatCount);
     let completedLoops = 0;
     let executedSteps = 0;
 
@@ -278,15 +428,16 @@ export const automationEngine = {
       currentStepIndex: 0,
       totalSteps: flow.actions.length,
       currentLoop: 1,
-      totalLoops: config.repeatCount,
+      totalLoops: repeatMode === 'count' ? config.repeatCount : 0,
       activeAction: null,
       mode: 'touch_pad',
     });
 
     for (let loop = 1; loop <= totalLoops; loop += 1) {
-      if (cancelPadReplay) break;
+      if (cancelPadReplay || Date.now() >= deadlineMs) break;
 
       for (let i = 0; i < flow.actions.length; i += 1) {
+        if (cancelPadReplay || Date.now() >= deadlineMs) break;
         const action = flow.actions[i];
         const delayMs = Math.max(120, Math.round(action.delayMs / config.speedMultiplier));
         if (!(await waitInterruptible(delayMs))) break;
@@ -296,7 +447,7 @@ export const automationEngine = {
           currentStepIndex: i,
           totalSteps: flow.actions.length,
           currentLoop: loop,
-          totalLoops: config.repeatCount,
+          totalLoops: repeatMode === 'count' ? config.repeatCount : 0,
           activeAction: action,
         });
         pulseHaptic('light');
@@ -309,7 +460,7 @@ export const automationEngine = {
       if (cancelPadReplay) break;
       completedLoops += 1;
 
-      if (loop < totalLoops && config.loopDelayMs > 0) {
+      if (loop < totalLoops && Date.now() < deadlineMs && config.loopDelayMs > 0) {
         const gap = Math.max(180, Math.round(config.loopDelayMs / config.speedMultiplier));
         if (!(await waitInterruptible(gap))) break;
       }
@@ -329,6 +480,15 @@ export const automationEngine = {
 
     store.resetPlayback();
     pulseHaptic('success');
+
+    if (!cancelPadReplay && pendingQueue.length > 0) {
+      const next = pendingQueue.shift();
+      if (next) {
+        await this.playFlow(next, { countdownSeconds: 0 }, preferredMode);
+      }
+    } else if (cancelPadReplay) {
+      pendingQueue = [];
+    }
   },
 
   async pausePlayback(): Promise<void> {
@@ -349,13 +509,35 @@ export const automationEngine = {
     store.updatePlayback({ status: 'playing' });
   },
 
-  async stopPlayback(): Promise<void> {
+  async stopPlayback(clearQueue = true): Promise<void> {
     const store = useRecorderStore.getState();
+    if (clearQueue) {
+      pendingQueue = [];
+    }
     cancelPadReplay = true;
     pausePadReplay = false;
     if (store.playback.mode === 'native_android' && TapFlowAccessibility.isAvailable()) {
       await TapFlowAccessibility.stopPlayback();
     }
     store.resetPlayback();
+  },
+
+  async shareFlowScript(flow: AutomationFlow): Promise<void> {
+    const payload = JSON.stringify(
+      {
+        format: 'tapflow-script-v1',
+        name: flow.name,
+        targetAppName: flow.targetAppName,
+        targetPackageName: flow.targetPackageName,
+        playback: flow.playback,
+        actions: flow.actions,
+      },
+      null,
+      2
+    );
+    await Share.share({
+      title: `${flow.name}.tapflow.json`,
+      message: payload,
+    });
   },
 };

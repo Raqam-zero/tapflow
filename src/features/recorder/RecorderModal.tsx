@@ -20,6 +20,7 @@ import { CapturedStepsCard } from '@/features/recorder/components/CapturedStepsC
 import { RecorderDetailsForm } from '@/features/recorder/components/RecorderDetailsForm';
 import { RecorderDock } from '@/features/recorder/components/RecorderDock';
 import { TouchCapturePad } from '@/features/recorder/components/TouchCapturePad';
+import { AppPickerModal } from '@/shared/components/AppPickerModal';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import {
   FloatingHeader,
@@ -77,6 +78,7 @@ export function RecorderModal() {
     nativeReady ? 'native_android' : 'touch_pad'
   );
   const [visibleStepsCount, setVisibleStepsCount] = useState(10);
+  const [launchPickerOpen, setLaunchPickerOpen] = useState(false);
 
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -342,7 +344,15 @@ export function RecorderModal() {
                       router.push('/(tabs)/settings');
                     }}
                   />
-                ) : null}
+                ) : (
+                  <PillButton
+                    label={t('recorder.launchAppRecord')}
+                    variant="secondary"
+                    compact
+                    leftIcon={<Smartphone size={15} color={tokens.accentInk} />}
+                    onPress={() => setLaunchPickerOpen(true)}
+                  />
+                )}
               </View>
             ) : (
               <TouchCapturePad
@@ -386,7 +396,11 @@ export function RecorderModal() {
             recordingState={recordingState}
             mode={mode}
             stepCount={draftActions.length}
-            onStart={() => void automationEngine.startRecording(mode)}
+            onStart={() =>
+              void automationEngine.startRecording(mode, {
+                forceMinimize: mode === 'native_android',
+              })
+            }
             onPauseResume={() =>
               recordingState === 'paused'
                 ? void automationEngine.resumeRecording()
@@ -394,6 +408,20 @@ export function RecorderModal() {
             }
             onConfirm={triggerConfirm}
             onCancel={() => void automationEngine.cancelRecording()}
+          />
+
+          <AppPickerModal
+            visible={launchPickerOpen}
+            onClose={() => setLaunchPickerOpen(false)}
+            onSelect={(app) => {
+              setLaunchPickerOpen(false);
+              closeRecorder();
+              void automationEngine.startRecording('native_android', {
+                forceMinimize: true,
+                targetPackageName: app.packageName,
+                targetAppName: app.appName,
+              });
+            }}
           />
         </View>
       </GestureHandlerRootView>

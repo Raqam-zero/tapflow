@@ -1,5 +1,5 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
-import { Copy, Play, Trash2 } from 'lucide-react-native';
+import { Copy, Play, Share2, Trash2 } from 'lucide-react-native';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { DetachedSheet } from '@/shared/components/DetachedSheet';
@@ -13,6 +13,7 @@ interface FlowOptionsSheetProps {
   flow: AutomationFlow | null;
   onReplay: (flow: AutomationFlow) => void;
   onDuplicate: (flow: AutomationFlow) => void;
+  onExport: (flow: AutomationFlow) => void;
   onRequestDelete: (flow: AutomationFlow) => void;
 }
 
@@ -21,6 +22,7 @@ export function FlowOptionsSheet({
   flow,
   onReplay,
   onDuplicate,
+  onExport,
   onRequestDelete,
 }: FlowOptionsSheetProps) {
   const tokens = useDesignTokens();
@@ -66,6 +68,20 @@ export function FlowOptionsSheet({
             <Copy size={18} color={tokens.inkSecondary} />
             <Text className="text-[15px] font-semibold text-ink">
               {t('flows.duplicate')}
+            </Text>
+          </ScalePressable>
+
+          <ScalePressable
+            scaleTo={0.97}
+            onPress={() => {
+              sheetRef.current?.dismiss();
+              onExport(flow);
+            }}
+            className={`${rowDir} items-center gap-3.5 px-2 py-3.5 rounded-[14px] bg-transparent`}
+          >
+            <Share2 size={18} color={tokens.inkSecondary} />
+            <Text className="text-[15px] font-semibold text-ink">
+              {t('flows.exportScript')}
             </Text>
           </ScalePressable>
 

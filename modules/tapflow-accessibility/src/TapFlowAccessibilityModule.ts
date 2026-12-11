@@ -1,10 +1,13 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import type { EventSubscription } from 'expo-modules-core';
 import type {
+  AppTriggerFiredEvent,
   InstalledAppInfo,
+  NativeAppTrigger,
   NativePermissionStatus,
   NativePlaybackOptions,
   NativeRecordedAction,
+  NativeRecordingOptions,
   PlaybackCompletedEvent,
   PlaybackErrorEvent,
   PlaybackProgressEvent,
@@ -18,6 +21,7 @@ interface TapFlowNativeModuleInterface {
   openOverlaySettings(): Promise<boolean>;
   getInstalledApps(): Promise<InstalledAppInfo[]>;
   startRecording(minimizeApp: boolean): Promise<boolean>;
+  startRecordingWithOptions?(options: NativeRecordingOptions): Promise<boolean>;
   pauseRecording(): Promise<boolean>;
   resumeRecording(): Promise<boolean>;
   confirmRecording(): Promise<NativeRecordedAction[]>;
@@ -30,6 +34,7 @@ interface TapFlowNativeModuleInterface {
   pausePlayback(): Promise<boolean>;
   resumePlayback(): Promise<boolean>;
   stopPlayback(): Promise<boolean>;
+  syncAppTriggers?(triggers: NativeAppTrigger[]): Promise<boolean>;
   addListener<K extends keyof TapFlowNativeEvents>(
     eventName: K,
     listener: (event: TapFlowNativeEvents[K]) => void
@@ -43,6 +48,7 @@ export interface TapFlowNativeEvents {
   onPlaybackProgress: PlaybackProgressEvent;
   onPlaybackCompleted: PlaybackCompletedEvent;
   onPlaybackError: PlaybackErrorEvent;
+  onAppTriggerFired: AppTriggerFiredEvent;
 }
 
 const nativeModule =
@@ -83,6 +89,16 @@ export const TapFlowAccessibility = {
   async startRecording(minimizeApp = true): Promise<boolean> {
     if (!nativeModule) return false;
     return nativeModule.startRecording(minimizeApp);
+  },
+
+  async startRecordingWithOptions(
+    options: NativeRecordingOptions
+  ): Promise<boolean> {
+    if (!nativeModule) return false;
+    if (typeof nativeModule.startRecordingWithOptions === 'function') {
+      return nativeModule.startRecordingWithOptions(options);
+    }
+    return nativeModule.startRecording(options.minimizeApp ?? true);
   },
 
   async pauseRecording(): Promise<boolean> {
@@ -131,6 +147,13 @@ export const TapFlowAccessibility = {
   async stopPlayback(): Promise<boolean> {
     if (!nativeModule) return false;
     return nativeModule.stopPlayback();
+  },
+
+  async syncAppTriggers(triggers: NativeAppTrigger[]): Promise<boolean> {
+    if (!nativeModule || typeof nativeModule.syncAppTriggers !== 'function') {
+      return false;
+    }
+    return nativeModule.syncAppTriggers(triggers);
   },
 
   addListener<K extends keyof TapFlowNativeEvents>(

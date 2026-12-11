@@ -8,6 +8,8 @@ import { FlowGridCard } from '@/features/flows/components/FlowGridCard';
 import { FlowListRow } from '@/features/flows/components/FlowListRow';
 import { FlowOptionsSheet } from '@/features/flows/components/FlowOptionsSheet';
 import { FlowsToolbar } from '@/features/flows/components/FlowsToolbar';
+import { ImportFlowSheet } from '@/features/flows/components/ImportFlowSheet';
+import { TaskQueueSheet } from '@/features/flows/components/TaskQueueSheet';
 import { ConfirmDeleteSheet } from '@/shared/components/ConfirmDeleteSheet';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import { EmptyState } from '@/shared/components/EmptyState';
@@ -33,6 +35,7 @@ export function FlowsScreen() {
   const flows = useFlowStore((s) => s.flows);
   const deleteFlow = useFlowStore((s) => s.deleteFlow);
   const duplicateFlow = useFlowStore((s) => s.duplicateFlow);
+  const importFlowFromJson = useFlowStore((s) => s.importFlowFromJson);
   const playback = useRecorderStore((s) => s.playback);
   const openRecorder = useRecorderStore((s) => s.openRecorder);
 
@@ -41,6 +44,8 @@ export function FlowsScreen() {
 
   const optionsSheetRef = useRef<BottomSheetModal>(null);
   const deleteSheetRef = useRef<BottomSheetModal>(null);
+  const queueSheetRef = useRef<BottomSheetModal>(null);
+  const importSheetRef = useRef<BottomSheetModal>(null);
 
   const handlePlay = useCallback(
     (flow: AutomationFlow) => {
@@ -139,7 +144,13 @@ export function FlowsScreen() {
       <FloatingHeader
         title={t('flows.title')}
         rightSlot={
-          <FlowsToolbar viewMode={viewMode} onViewModeChange={setViewMode} />
+          <FlowsToolbar
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            canRunQueue={flows.length >= 2}
+            onOpenQueue={() => queueSheetRef.current?.present()}
+            onOpenImport={() => importSheetRef.current?.present()}
+          />
         }
       />
 
@@ -148,10 +159,22 @@ export function FlowsScreen() {
         flow={selectedFlow}
         onReplay={handlePlay}
         onDuplicate={(f) => duplicateFlow(f.id)}
+        onExport={(f) => void automationEngine.shareFlowScript(f)}
         onRequestDelete={(f) => {
           setSelectedFlow(f);
           setTimeout(() => deleteSheetRef.current?.present(), 180);
         }}
+      />
+
+      <TaskQueueSheet
+        sheetRef={queueSheetRef}
+        flows={flows}
+        onRunQueue={(selected) => void automationEngine.playFlowQueue(selected)}
+      />
+
+      <ImportFlowSheet
+        sheetRef={importSheetRef}
+        onImport={(rawJson) => Boolean(importFlowFromJson(rawJson))}
       />
 
       {selectedFlow ? (
@@ -165,6 +188,7 @@ export function FlowsScreen() {
           confirmLabel={t('flows.deleteConfirm')}
           onConfirm={() => {
             deleteFlow(selectedFlow.id);
+            void automationEngine.syncAppTriggers();
             setSelectedFlow(null);
           }}
         />

@@ -21,6 +21,7 @@ import { RecorderModal } from '@/features/recorder/RecorderModal';
 import { useDesignTokens } from '@/shared/constants/theme';
 import { setI18nLanguage } from '@/shared/i18n';
 import { automationEngine } from '@/shared/services/automationEngine';
+import { useFlowStore } from '@/shared/store/useFlowStore';
 import { useSettingsStore } from '@/shared/store/useSettingsStore';
 
 void SplashScreen.preventAutoHideAsync();
@@ -29,6 +30,7 @@ export default function RootLayout() {
   const tokens = useDesignTokens();
   const themePreference = useSettingsStore((s) => s.themePreference);
   const language = useSettingsStore((s) => s.language);
+  const flows = useFlowStore((s) => s.flows);
   const [updatesReady, setUpdatesReady] = useState(
     __DEV__ || Platform.OS === 'web' || !Updates.isEnabled
   );
@@ -77,18 +79,29 @@ export default function RootLayout() {
     };
   }, [updatesReady]);
 
-  // Refreshes native Android permissions whenever the user returns from system settings.
+  // Refreshes native Android permissions and starts the in-app scheduler loop.
   useEffect(() => {
     automationEngine.registerNativeListeners();
+    automationEngine.startSchedulerLoop();
     void automationEngine.refreshPermissions();
+    void automationEngine.syncAppTriggers();
 
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
         void automationEngine.refreshPermissions();
+        void automationEngine.syncAppTriggers();
       }
     });
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      automationEngine.stopSchedulerLoop();
+    };
   }, []);
+
+  // Keeps native Android app-launch triggers aligned with saved flows.
+  useEffect(() => {
+    void automationEngine.syncAppTriggers();
+  }, [flows]);
 
   const isAppReady = (fontsLoaded || Boolean(fontError)) && updatesReady;
 

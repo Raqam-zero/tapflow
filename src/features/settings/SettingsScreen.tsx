@@ -3,6 +3,7 @@ import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { DefaultsFormCard } from '@/features/settings/components/DefaultsFormCard';
 import { PermissionsCard } from '@/features/settings/components/PermissionsCard';
+import { RecordingOptionsCard } from '@/features/settings/components/RecordingOptionsCard';
 import { EdgeFadeShadows } from '@/shared/components/EdgeFadeShadows';
 import {
   FloatingHeader,
@@ -130,6 +131,7 @@ export function SettingsScreen() {
           </View>
         </View>
 
+        <RecordingOptionsCard />
         <DefaultsFormCard />
       </ScrollView>
 

@@ -25,7 +25,8 @@ class TapFlowAccessibilityModule : Module() {
       "onRecordingConfirmed",
       "onPlaybackProgress",
       "onPlaybackCompleted",
-      "onPlaybackError"
+      "onPlaybackError",
+      "onAppTriggerFired"
     )
 
     OnCreate {
@@ -94,19 +95,11 @@ class TapFlowAccessibilityModule : Module() {
     }
 
     AsyncFunction("startRecording") { minimizeApp: Boolean ->
-      val context = appContext.reactContext ?: return@AsyncFunction false
-      if (!isAccessibilityEnabled(context) || !Settings.canDrawOverlays(context)) {
-        return@AsyncFunction false
-      }
-      TapFlowBridge.beginRecordingSession()
-      val intent = Intent(context, TapFlowOverlayService::class.java).apply {
-        action = TapFlowOverlayService.ACTION_SHOW_RECORDER
-      }
-      ContextCompat.startForegroundService(context, intent)
-      if (minimizeApp) {
-        appContext.currentActivity?.moveTaskToBack(true)
-      }
-      true
+      startRecordingInternal(mapOf("minimizeApp" to minimizeApp))
+    }
+
+    AsyncFunction("startRecordingWithOptions") { rawOptions: Map<String, Any?> ->
+      startRecordingInternal(rawOptions)
     }
 
     AsyncFunction("pauseRecording") {
@@ -183,6 +176,62 @@ class TapFlowAccessibilityModule : Module() {
       }
       true
     }
+
+    AsyncFunction("syncAppTriggers") { rawTriggers: List<Map<String, Any?>> ->
+      val bindings = rawTriggers.mapNotNull { AppTriggerBinding.fromMap(it) }
+      TapFlowBridge.replaceAppTriggers(bindings)
+      true
+    }
+  }
+
+  private fun startRecordingInternal(rawOptions: Map<String, Any?>): Boolean {
+    val context = appContext.reactContext ?: return false
+    if (!isAccessibilityEnabled(context) || !Settings.canDrawOverlays(context)) {
+      return false
+    }
+    val sessionOptions = RecordingSessionOptions.fromMap(rawOptions)
+    val minimizeApp = (rawOptions["minimizeApp"] as? Boolean) ?: true
+    val targetPkg = (rawOptions["targetPackageName"] as? String)?.takeIf { it.isNotBlank() }
+    val targetAppName = (rawOptions["targetAppName"] as? String)?.takeIf { it.isNotBlank() }
+
+    TapFlowBridge.beginRecordingSession(sessionOptions)
+
+    val hudIntent = Intent(context, TapFlowOverlayService::class.java).apply {
+      action = TapFlowOverlayService.ACTION_SHOW_RECORDER
+    }
+    ContextCompat.startForegroundService(context, hudIntent)
+
+    if (targetPkg != null) {
+      val launchIntent = context.packageManager.getLaunchIntentForPackage(targetPkg)
+      if (launchIntent != null) {
+        TapFlowBridge.lastRecordedPackage = targetPkg
+        val resolvedName = targetAppName ?: runCatching {
+          val info = context.packageManager.getApplicationInfo(targetPkg, 0)
+          context.packageManager.getApplicationLabel(info).toString()
+        }.getOrDefault(targetPkg.substringAfterLast('.'))
+        TapFlowBridge.recordAction(
+          RecordedAction(
+            type = "app_launch",
+            timestamp = System.currentTimeMillis(),
+            delayMs = 250L,
+            durationMs = 1400L,
+            x = 0.5f,
+            y = 0.5f,
+            packageName = targetPkg,
+            appName = resolvedName,
+            targetLabel = "Open $resolvedName",
+          )
+        )
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        context.startActivity(launchIntent)
+        return true
+      }
+    }
+
+    if (minimizeApp) {
+      appContext.currentActivity?.moveTaskToBack(true)
+    }
+    return true
   }
 
   private fun isAccessibilityEnabled(context: Context): Boolean {

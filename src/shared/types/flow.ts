@@ -1,6 +1,18 @@
-import type { ActionType, NativePermissionStatus } from '@modules/tapflow-accessibility';
+import type {
+  ActionType,
+  NativePermissionStatus,
+  OnCompleteAction,
+  RecordingMode,
+  RepeatMode,
+} from '@modules/tapflow-accessibility';
 
-export type { ActionType, NativePermissionStatus };
+export type {
+  ActionType,
+  NativePermissionStatus,
+  OnCompleteAction,
+  RecordingMode,
+  RepeatMode,
+};
 
 export type EngineMode = 'native_android' | 'touch_pad';
 
@@ -23,14 +35,33 @@ export interface FlowAction {
   targetLabel?: string | null;
   textValue?: string | null;
   viewId?: string | null;
+  url?: string | null;
 }
 
 export interface PlaybackConfig {
   speedMultiplier: number;
   repeatCount: number;
+  repeatMode?: RepeatMode;
+  repeatDurationMinutes?: number;
   loopDelayMs: number;
   countdownSeconds: number;
   showTouchMarkers: boolean;
+  onCompleteAction?: OnCompleteAction;
+}
+
+export interface FlowScheduleConfig {
+  enabled: boolean;
+  mode: 'delay' | 'daily';
+  delayMinutes?: number;
+  nextRunAt?: number | null;
+  dailyHour?: number;
+  dailyMinute?: number;
+}
+
+export interface FlowTriggerConfig {
+  enabled: boolean;
+  packageName: string;
+  appName: string;
 }
 
 export interface AutomationFlow {
@@ -40,6 +71,8 @@ export interface AutomationFlow {
   targetPackageName: string;
   actions: FlowAction[];
   playback: PlaybackConfig;
+  schedule?: FlowScheduleConfig;
+  trigger?: FlowTriggerConfig;
   createdAt: number;
   updatedAt: number;
   lastRunAt: number | null;

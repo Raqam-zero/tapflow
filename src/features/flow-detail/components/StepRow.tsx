@@ -1,14 +1,19 @@
 import {
   ArrowUpDown,
+  Bell,
   Clock,
   CornerUpLeft,
+  Crosshair,
   Fingerprint,
+  Globe,
   Home,
+  Hourglass,
   Keyboard,
   Layers,
   MousePointerClick,
   MoveRight,
   Pencil,
+  ScanSearch,
   Smartphone,
   Trash2,
 } from 'lucide-react-native';
@@ -34,6 +39,16 @@ function renderActionIcon(type: ActionType, color: string) {
   switch (type) {
     case 'app_launch':
       return <Smartphone size={17} color={color} />;
+    case 'wait_app':
+      return <Hourglass size={17} color={color} />;
+    case 'open_url':
+      return <Globe size={17} color={color} />;
+    case 'click_element':
+      return <Crosshair size={17} color={color} />;
+    case 'wait_element':
+      return <ScanSearch size={17} color={color} />;
+    case 'show_message':
+      return <Bell size={17} color={color} />;
     case 'tap':
     case 'double_tap':
       return <MousePointerClick size={17} color={color} />;
@@ -64,21 +79,31 @@ export function StepRow({
   const tokens = useDesignTokens();
   const { t, isRTL } = useAppI18n();
   const launchIconUri = useAppIcon(
-    step.type === 'app_launch' ? step.packageName : null
+    step.type === 'app_launch' || step.type === 'wait_app'
+      ? step.packageName
+      : null
   );
   const rowDir = isRTL ? 'flex-row-reverse' : 'flex-row';
   const textAlign = isRTL ? 'text-right' : 'text-left';
 
   const meta =
-    step.type === 'app_launch'
-      ? step.packageName ?? step.appName ?? t('actions.app_launch')
-      : step.type === 'swipe'
-        ? `${formatCoordPercent(step.x)},${formatCoordPercent(step.y)} → ${formatCoordPercent(step.endX ?? step.x)},${formatCoordPercent(step.endY ?? step.y)}`
-        : step.type === 'wait'
-          ? `${t('actions.wait')} ${formatDurationMs(step.durationMs)}`
-          : step.type === 'text_input'
-            ? `"${step.textValue ?? ''}"`
-            : `${formatCoordPercent(step.x)} · ${formatCoordPercent(step.y)}`;
+    step.type === 'app_launch' || step.type === 'wait_app'
+      ? step.appName ?? step.packageName ?? t(`actions.${step.type}`)
+      : step.type === 'open_url'
+        ? step.url ?? step.textValue ?? 'https://'
+        : step.type === 'click_element' || step.type === 'wait_element'
+          ? step.viewId?.split('/').pop() ?? step.textValue ?? step.targetLabel ?? t(`actions.${step.type}`)
+          : step.type === 'show_message'
+            ? `"${step.textValue ?? step.targetLabel ?? ''}"`
+            : step.type === 'swipe'
+              ? `${formatCoordPercent(step.x)},${formatCoordPercent(step.y)} → ${formatCoordPercent(step.endX ?? step.x)},${formatCoordPercent(step.endY ?? step.y)}`
+              : step.type === 'wait'
+                ? `${t('actions.wait')} ${formatDurationMs(step.durationMs)}`
+                : step.type === 'text_input'
+                  ? `"${step.textValue ?? ''}"`
+                  : step.type === 'back' || step.type === 'home' || step.type === 'recents'
+                    ? t(`actions.${step.type}`)
+                    : `${formatCoordPercent(step.x)} · ${formatCoordPercent(step.y)}`;
 
   return (
     <View

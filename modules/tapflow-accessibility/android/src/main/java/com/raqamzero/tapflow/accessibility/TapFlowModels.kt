@@ -20,6 +20,7 @@ data class RecordedAction(
   val targetLabel: String? = null,
   val textValue: String? = null,
   val viewId: String? = null,
+  val url: String? = null,
 ) {
   fun toMap(): Map<String, Any?> = mapOf(
     "id" to id,
@@ -38,6 +39,7 @@ data class RecordedAction(
     "targetLabel" to targetLabel,
     "textValue" to textValue,
     "viewId" to viewId,
+    "url" to url,
   )
 
   companion object {
@@ -83,6 +85,28 @@ data class RecordedAction(
         targetLabel = map["targetLabel"] as? String,
         textValue = map["textValue"] as? String,
         viewId = map["viewId"] as? String,
+        url = map["url"] as? String,
+      )
+    }
+  }
+}
+
+data class RecordingSessionOptions(
+  val smartMode: Boolean = true,
+  val recordClicks: Boolean = true,
+  val recordScrolls: Boolean = true,
+  val recordText: Boolean = true,
+  val recordDelays: Boolean = true,
+) {
+  companion object {
+    fun fromMap(map: Map<String, Any?>?): RecordingSessionOptions {
+      if (map == null) return RecordingSessionOptions()
+      return RecordingSessionOptions(
+        smartMode = (map["smartMode"] as? Boolean) ?: true,
+        recordClicks = (map["recordClicks"] as? Boolean) ?: true,
+        recordScrolls = (map["recordScrolls"] as? Boolean) ?: true,
+        recordText = (map["recordText"] as? Boolean) ?: true,
+        recordDelays = (map["recordDelays"] as? Boolean) ?: true,
       )
     }
   }
@@ -91,17 +115,59 @@ data class RecordedAction(
 data class PlaybackOptions(
   val speedMultiplier: Float = 1.0f,
   val repeatCount: Int = 1,
+  val repeatMode: String = "count",
+  val repeatDurationMinutes: Int = 0,
   val loopDelayMs: Long = 1000L,
   val showTouchMarkers: Boolean = true,
+  val smartMode: Boolean = true,
+  val onCompleteAction: String = "return_app",
 ) {
   companion object {
     fun fromMap(map: Map<String, Any?>?): PlaybackOptions {
       if (map == null) return PlaybackOptions()
       val speed = (map["speedMultiplier"] as? Number)?.toFloat()?.coerceIn(0.25f, 4.0f) ?: 1.0f
       val repeat = (map["repeatCount"] as? Number)?.toInt()?.coerceIn(0, 999) ?: 1
+      val repeatMode = (map["repeatMode"] as? String) ?: if (repeat <= 0) "infinite" else "count"
+      val repeatDurationMin = (map["repeatDurationMinutes"] as? Number)?.toInt()?.coerceIn(0, 1440) ?: 0
       val loopDelay = (map["loopDelayMs"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 1000L
       val markers = (map["showTouchMarkers"] as? Boolean) ?: true
-      return PlaybackOptions(speed, repeat, loopDelay, markers)
+      val smart = (map["smartMode"] as? Boolean) ?: true
+      val onComplete = (map["onCompleteAction"] as? String) ?: "return_app"
+      return PlaybackOptions(
+        speedMultiplier = speed,
+        repeatCount = repeat,
+        repeatMode = repeatMode,
+        repeatDurationMinutes = repeatDurationMin,
+        loopDelayMs = loopDelay,
+        showTouchMarkers = markers,
+        smartMode = smart,
+        onCompleteAction = onComplete,
+      )
+    }
+  }
+}
+
+data class AppTriggerBinding(
+  val flowId: String,
+  val packageName: String,
+  val actions: List<RecordedAction>,
+  val options: PlaybackOptions,
+) {
+  companion object {
+    @Suppress("UNCHECKED_CAST")
+    fun fromMap(map: Map<String, Any?>): AppTriggerBinding? {
+      val flowId = map["flowId"] as? String ?: return null
+      val packageName = map["packageName"] as? String ?: return null
+      if (packageName.isBlank()) return null
+      val rawActions = (map["actions"] as? List<Map<String, Any?>>).orEmpty()
+      if (rawActions.isEmpty()) return null
+      val rawOptions = map["options"] as? Map<String, Any?>
+      return AppTriggerBinding(
+        flowId = flowId,
+        packageName = packageName,
+        actions = rawActions.map { RecordedAction.fromMap(it) },
+        options = PlaybackOptions.fromMap(rawOptions),
+      )
     }
   }
 }
@@ -131,7 +197,11 @@ object TapFlowBridge {
   @Volatile
   var lastRecordedPackage: String? = null
 
+  @Volatile
+  var recordingOptions: RecordingSessionOptions = RecordingSessionOptions()
+
   val capturedActions = CopyOnWriteArrayList<RecordedAction>()
+  val appTriggers = CopyOnWriteArrayList<AppTriggerBinding>()
 
   @Volatile
   var eventEmitter: ((eventName: String, payload: Map<String, Any?>) -> Unit)? = null
@@ -140,8 +210,9 @@ object TapFlowBridge {
     eventEmitter?.invoke(eventName, payload)
   }
 
-  fun beginRecordingSession() {
+  fun beginRecordingSession(options: RecordingSessionOptions = RecordingSessionOptions()) {
     capturedActions.clear()
+    recordingOptions = options
     isRecording = true
     isRecordingPaused = false
     lastActionTimestamp = System.currentTimeMillis()
@@ -197,6 +268,7 @@ object TapFlowBridge {
           timestamp = action.timestamp,
           textValue = action.textValue,
           targetLabel = action.targetLabel,
+          viewId = action.viewId ?: prev.viewId,
           x = action.x,
           y = action.y,
         )
@@ -235,5 +307,10 @@ object TapFlowBridge {
       "onRecordingStateChanged",
       mapOf("state" to "idle", "actionCount" to 0)
     )
+  }
+
+  fun replaceAppTriggers(bindings: List<AppTriggerBinding>) {
+    appTriggers.clear()
+    appTriggers.addAll(bindings)
   }
 }

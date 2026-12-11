@@ -8,7 +8,16 @@ export type ActionType =
   | 'back'
   | 'home'
   | 'recents'
-  | 'wait';
+  | 'wait'
+  | 'open_url'
+  | 'wait_app'
+  | 'click_element'
+  | 'wait_element'
+  | 'show_message';
+
+export type RecordingMode = 'smart' | 'normal';
+export type RepeatMode = 'count' | 'duration' | 'infinite';
+export type OnCompleteAction = 'return_app' | 'stay' | 'home';
 
 export interface NativeRecordedAction {
   id: string;
@@ -27,6 +36,7 @@ export interface NativeRecordedAction {
   targetLabel?: string | null;
   textValue?: string | null;
   viewId?: string | null;
+  url?: string | null;
 }
 
 export interface NativePermissionStatus {
@@ -42,11 +52,33 @@ export interface InstalledAppInfo {
   iconUri?: string | null;
 }
 
+export interface NativeRecordingOptions {
+  minimizeApp?: boolean;
+  targetPackageName?: string | null;
+  targetAppName?: string | null;
+  smartMode?: boolean;
+  recordClicks?: boolean;
+  recordScrolls?: boolean;
+  recordText?: boolean;
+  recordDelays?: boolean;
+}
+
 export interface NativePlaybackOptions {
   speedMultiplier: number;
   repeatCount: number;
+  repeatMode?: RepeatMode;
+  repeatDurationMinutes?: number;
   loopDelayMs: number;
   showTouchMarkers: boolean;
+  smartMode?: boolean;
+  onCompleteAction?: OnCompleteAction;
+}
+
+export interface NativeAppTrigger {
+  flowId: string;
+  packageName: string;
+  actions: NativeRecordedAction[];
+  options: NativePlaybackOptions;
 }
 
 export interface RecordingStateEvent {
@@ -77,4 +109,9 @@ export interface PlaybackCompletedEvent {
 
 export interface PlaybackErrorEvent {
   message: string;
+}
+
+export interface AppTriggerFiredEvent {
+  flowId: string;
+  packageName: string;
 }

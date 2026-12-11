@@ -8,12 +8,18 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Path
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 import kotlin.math.hypot
 import kotlin.math.max
@@ -30,8 +37,13 @@ import kotlin.math.max
 class TapFlowAccessibilityService : AccessibilityService() {
 
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+  private val mainHandler = Handler(Looper.getMainLooper())
   private var playbackJob: Job? = null
   private var lastScrollEventTime: Long = 0L
+  private var lastClickTime: Long = 0L
+  private var lastClickX: Float = -1f
+  private var lastClickY: Float = -1f
+  private val triggerCooldowns = ConcurrentHashMap<String, Long>()
 
   override fun onServiceConnected() {
     super.onServiceConnected()
@@ -55,15 +67,29 @@ class TapFlowAccessibilityService : AccessibilityService() {
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-    if (event == null || !TapFlowBridge.isRecording || TapFlowBridge.isRecordingPaused) return
-    if (TapFlowBridge.isPlaying) return
-
+    if (event == null) return
     val pkg = event.packageName?.toString() ?: return
     if (pkg == applicationContext.packageName || pkg == "com.android.systemui") return
 
+    // Auto-run app triggers when idle (ReMouse Trigger mode equivalent).
+    if (
+      !TapFlowBridge.isRecording &&
+      !TapFlowBridge.isPlaying &&
+      event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+    ) {
+      checkAppTriggers(pkg)
+      return
+    }
+
+    if (!TapFlowBridge.isRecording || TapFlowBridge.isRecordingPaused) return
+    if (TapFlowBridge.isPlaying) return
+
+    val opts = TapFlowBridge.recordingOptions
     val (screenW, screenH) = getScreenDimensions()
     val now = System.currentTimeMillis()
-    val delayMs = if (TapFlowBridge.capturedActions.isEmpty()) {
+    val delayMs = if (!opts.recordDelays) {
+      250L
+    } else if (TapFlowBridge.capturedActions.isEmpty()) {
       250L
     } else {
       (now - TapFlowBridge.lastActionTimestamp).coerceIn(80L, 15_000L)
@@ -94,10 +120,13 @@ class TapFlowAccessibilityService : AccessibilityService() {
 
       AccessibilityEvent.TYPE_VIEW_CLICKED,
       AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> {
-        val source = event.source ?: return
+        if (!opts.recordClicks) return
+        val rawSource = event.source ?: return
+        val source = findBestClickableNode(rawSource)
         val rect = Rect()
         source.getBoundsInScreen(rect)
         if (rect.isEmpty) return
+
         // Ignore full-screen container click bubbles that would otherwise record center (50%, 50%).
         val isFullScreenContainer =
           rect.width() >= (screenW * 0.92f).toInt() &&
@@ -106,8 +135,17 @@ class TapFlowAccessibilityService : AccessibilityService() {
 
         val cx = rect.centerX().toFloat().coerceIn(1f, (screenW - 1).toFloat())
         val cy = rect.centerY().toFloat().coerceIn(1f, (screenH - 1).toFloat())
+
+        // Deduplicate rapid duplicate click bubbles from nested views.
+        if (now - lastClickTime < 140L && hypot((cx - lastClickX).toDouble(), (cy - lastClickY).toDouble()) < 42.0) {
+          return
+        }
+        lastClickTime = now
+        lastClickX = cx
+        lastClickY = cy
+
         val label = extractNodeLabel(source, event)
-        val viewId = source.viewIdResourceName
+        val viewId = if (opts.smartMode) source.viewIdResourceName else null
         val isLong = event.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED
         TapFlowBridge.recordAction(
           RecordedAction(
@@ -128,6 +166,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
       }
 
       AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+        if (!opts.recordScrolls) return
         if (now - lastScrollEventTime < 650L) return
         val deltaY = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaY else 0
         val deltaX = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaX else 0
@@ -166,6 +205,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
       }
 
       AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
+        if (!opts.recordText) return
         val source = event.source
         val nodeText = source?.text?.toString()?.trim()
         val eventText = event.text?.joinToString("")?.trim()
@@ -189,12 +229,32 @@ class TapFlowAccessibilityService : AccessibilityService() {
               appName = resolveAppLabel(pkg),
               targetLabel = typedText.take(36),
               textValue = typedText,
-              viewId = source?.viewIdResourceName,
+              viewId = if (opts.smartMode) source?.viewIdResourceName else null,
             )
           )
         }
       }
     }
+  }
+
+  private fun checkAppTriggers(pkg: String) {
+    val binding = TapFlowBridge.appTriggers.firstOrNull { it.packageName == pkg } ?: return
+    val now = System.currentTimeMillis()
+    val lastFired = triggerCooldowns[pkg] ?: 0L
+    if (now - lastFired < 15_000L) return
+    triggerCooldowns[pkg] = now
+
+    TapFlowBridge.emit(
+      "onAppTriggerFired",
+      mapOf("flowId" to binding.flowId, "packageName" to pkg)
+    )
+    if (Settings.canDrawOverlays(applicationContext)) {
+      val hudIntent = Intent(applicationContext, TapFlowOverlayService::class.java).apply {
+        action = TapFlowOverlayService.ACTION_SHOW_PLAYBACK
+      }
+      ContextCompat.startForegroundService(applicationContext, hudIntent)
+    }
+    startPlayback(binding.actions, binding.options)
   }
 
   fun startPlayback(actions: List<RecordedAction>, options: PlaybackOptions) {
@@ -207,14 +267,27 @@ class TapFlowAccessibilityService : AccessibilityService() {
 
     playbackJob = serviceScope.launch {
       var completedLoops = 0
-      val totalLoops = if (options.repeatCount <= 0) Int.MAX_VALUE else options.repeatCount
       val startTime = System.currentTimeMillis()
+      val isInfinite = options.repeatMode == "infinite" || (options.repeatMode == "count" && options.repeatCount <= 0)
+      val isDurationMode = options.repeatMode == "duration" && options.repeatDurationMinutes > 0
+      val endDeadlineMs = if (isDurationMode) {
+        startTime + (options.repeatDurationMinutes * 60_000L)
+      } else {
+        Long.MAX_VALUE
+      }
+      val totalLoops = when {
+        isInfinite || isDurationMode -> Int.MAX_VALUE
+        else -> options.repeatCount.coerceAtLeast(1)
+      }
       var succeededSteps = 0
 
       try {
         while (isActive && completedLoops < totalLoops) {
+          if (isDurationMode && System.currentTimeMillis() >= endDeadlineMs) break
+
           for ((index, action) in actions.withIndex()) {
             if (!isActive) break
+            if (isDurationMode && System.currentTimeMillis() >= endDeadlineMs) break
             while (TapFlowBridge.isPlaybackPaused && isActive) {
               delay(120L)
             }
@@ -234,7 +307,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
                 "stepIndex" to index,
                 "totalSteps" to actions.size,
                 "loop" to (completedLoops + 1),
-                "totalLoops" to options.repeatCount,
+                "totalLoops" to if (isInfinite || isDurationMode) 0 else options.repeatCount,
                 "actionId" to action.id,
                 "actionType" to action.type,
               )
@@ -243,7 +316,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
               index + 1,
               actions.size,
               completedLoops + 1,
-              options.repeatCount
+              if (isInfinite || isDurationMode) 0 else options.repeatCount
             )
 
             executeAction(action, options)
@@ -251,7 +324,11 @@ class TapFlowAccessibilityService : AccessibilityService() {
           }
 
           completedLoops += 1
-          if (completedLoops < totalLoops && options.loopDelayMs > 0 && isActive) {
+          val shouldContinue =
+            isActive &&
+              completedLoops < totalLoops &&
+              (!isDurationMode || System.currentTimeMillis() < endDeadlineMs)
+          if (shouldContinue && options.loopDelayMs > 0) {
             delay((options.loopDelayMs / options.speedMultiplier).toLong().coerceAtLeast(100L))
           }
         }
@@ -269,7 +346,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
           )
         )
         delay(350L)
-        TapFlowBridge.overlayService?.finishAndReturnToApp()
+        handlePlaybackCompletion(options.onCompleteAction)
       } catch (_: CancellationException) {
         val elapsed = System.currentTimeMillis() - startTime
         TapFlowBridge.isPlaying = false
@@ -293,6 +370,17 @@ class TapFlowAccessibilityService : AccessibilityService() {
         )
         TapFlowBridge.overlayService?.finishAndReturnToApp()
       }
+    }
+  }
+
+  private fun handlePlaybackCompletion(onCompleteAction: String) {
+    when (onCompleteAction) {
+      "stay" -> TapFlowBridge.overlayService?.finishOnly()
+      "home" -> {
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        TapFlowBridge.overlayService?.finishOnly()
+      }
+      else -> TapFlowBridge.overlayService?.finishAndReturnToApp()
     }
   }
 
@@ -332,8 +420,80 @@ class TapFlowAccessibilityService : AccessibilityService() {
         }
       }
 
+      "open_url" -> {
+        val rawUrl = (action.url ?: action.textValue)?.trim()
+        if (!rawUrl.isNullOrEmpty()) {
+          val normalized = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
+            rawUrl
+          } else {
+            "https://$rawUrl"
+          }
+          runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(normalized)).apply {
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+          }
+          delay(max(1200L, (action.durationMs / options.speedMultiplier).toLong()))
+        }
+      }
+
+      "wait_app" -> {
+        val targetPkg = action.packageName?.trim()
+        if (!targetPkg.isNullOrEmpty()) {
+          val timeoutMs = max(action.durationMs, 10_000L)
+          val deadline = System.currentTimeMillis() + timeoutMs
+          while (System.currentTimeMillis() < deadline) {
+            val activePkg = rootInActiveWindow?.packageName?.toString()
+            if (activePkg == targetPkg) break
+            delay(200L)
+          }
+        }
+      }
+
+      "wait_element" -> {
+        val timeoutMs = max(action.durationMs, 10_000L)
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+          if (findMatchingNode(action) != null) break
+          delay(250L)
+        }
+      }
+
+      "click_element" -> {
+        val node = findMatchingNode(action)
+        if (node != null) {
+          val clickable = findBestClickableNode(node)
+          val rect = Rect()
+          clickable.getBoundsInScreen(rect)
+          val cx = rect.centerX().toFloat().coerceIn(1f, (screenW - 1).toFloat())
+          val cy = rect.centerY().toFloat().coerceIn(1f, (screenH - 1).toFloat())
+          if (options.showTouchMarkers && !rect.isEmpty) {
+            TapFlowBridge.overlayService?.showTouchMarker(cx, cy)
+          }
+          val clicked = clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+          if (!clicked && !rect.isEmpty) {
+            performTapGesture(cx, cy, 85L)
+          }
+          delay(160L)
+        } else {
+          val (tx, ty) = if (options.smartMode) resolveLiveTargetPoint(action, px, py) else Pair(px, py)
+          if (options.showTouchMarkers) TapFlowBridge.overlayService?.showTouchMarker(tx, ty)
+          performTapGesture(tx, ty, 85L)
+          delay(160L)
+        }
+      }
+
+      "show_message" -> {
+        val message = action.textValue?.takeIf { it.isNotBlank() } ?: action.targetLabel ?: "TapFlow"
+        mainHandler.post {
+          Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
+        }
+        delay(max(300L, (action.durationMs / options.speedMultiplier).toLong().coerceAtMost(2000L)))
+      }
+
       "tap" -> {
-        val (tx, ty) = resolveLiveTargetPoint(action, px, py)
+        val (tx, ty) = if (options.smartMode) resolveLiveTargetPoint(action, px, py) else Pair(px, py)
         if (options.showTouchMarkers) {
           TapFlowBridge.overlayService?.showTouchMarker(tx, ty)
         }
@@ -342,7 +502,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
       }
 
       "double_tap" -> {
-        val (tx, ty) = resolveLiveTargetPoint(action, px, py)
+        val (tx, ty) = if (options.smartMode) resolveLiveTargetPoint(action, px, py) else Pair(px, py)
         if (options.showTouchMarkers) {
           TapFlowBridge.overlayService?.showTouchMarker(tx, ty)
         }
@@ -356,7 +516,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
       }
 
       "long_press" -> {
-        val (tx, ty) = resolveLiveTargetPoint(action, px, py)
+        val (tx, ty) = if (options.smartMode) resolveLiveTargetPoint(action, px, py) else Pair(px, py)
         if (options.showTouchMarkers) {
           TapFlowBridge.overlayService?.showTouchMarker(tx, ty)
         }
@@ -383,7 +543,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
       "text_input" -> {
         val value = action.textValue.orEmpty()
         if (value.isNotEmpty()) {
-          val (tx, ty) = resolveLiveTargetPoint(action, px, py)
+          val (tx, ty) = if (options.smartMode) resolveLiveTargetPoint(action, px, py) else Pair(px, py)
           performTapGesture(tx, ty, 65L)
           delay(260L)
           val root = rootInActiveWindow
@@ -418,6 +578,57 @@ class TapFlowAccessibilityService : AccessibilityService() {
       }
       "wait" -> delay((action.durationMs / options.speedMultiplier).toLong().coerceAtLeast(50L))
     }
+  }
+
+  private fun findBestClickableNode(source: AccessibilityNodeInfo): AccessibilityNodeInfo {
+    if (source.isClickable || source.isLongClickable) return source
+    var parent = source.parent
+    var depth = 0
+    while (parent != null && depth < 3) {
+      if (parent.isClickable || parent.isLongClickable) return parent
+      parent = parent.parent
+      depth += 1
+    }
+    return source
+  }
+
+  private fun findMatchingNode(action: RecordedAction): AccessibilityNodeInfo? {
+    val root = rootInActiveWindow ?: return null
+    val targetViewId = action.viewId?.takeIf { it.isNotBlank() }
+    val targetText = (action.textValue?.takeIf { it.isNotBlank() } ?: action.targetLabel)
+      ?.trim()
+      ?.takeIf { it.isNotEmpty() && !it.equals("Screen target", ignoreCase = true) }
+    if (targetViewId == null && targetText == null) return null
+
+    val queue = ArrayDeque<AccessibilityNodeInfo>()
+    queue.add(root)
+    var visited = 0
+    var labelMatchNode: AccessibilityNodeInfo? = null
+
+    while (queue.isNotEmpty() && visited < 400) {
+      val current = queue.removeFirst()
+      visited += 1
+      if (current.isVisibleToUser) {
+        if (targetViewId != null && current.viewIdResourceName == targetViewId) {
+          return current
+        }
+        if (labelMatchNode == null && targetText != null) {
+          val desc = current.contentDescription?.toString()?.trim()
+          val text = current.text?.toString()?.trim()
+          if (
+            desc?.equals(targetText, ignoreCase = true) == true ||
+            text?.equals(targetText, ignoreCase = true) == true ||
+            text?.contains(targetText, ignoreCase = true) == true
+          ) {
+            labelMatchNode = current
+          }
+        }
+      }
+      for (i in 0 until current.childCount) {
+        current.getChild(i)?.let { queue.addLast(it) }
+      }
+    }
+    return labelMatchNode
   }
 
   private fun resolveLiveTargetPoint(
