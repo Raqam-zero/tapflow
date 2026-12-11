@@ -192,6 +192,12 @@ object TapFlowBridge {
   var isPlaybackPaused: Boolean = false
 
   @Volatile
+  var isTouchCaptureActive: Boolean = false
+
+  @Volatile
+  var isForwardingTouch: Boolean = false
+
+  @Volatile
   var lastActionTimestamp: Long = 0L
 
   @Volatile
@@ -215,6 +221,8 @@ object TapFlowBridge {
     recordingOptions = options
     isRecording = true
     isRecordingPaused = false
+    isTouchCaptureActive = true
+    isForwardingTouch = false
     lastActionTimestamp = System.currentTimeMillis()
     lastRecordedPackage = null
     emit(
@@ -285,6 +293,8 @@ object TapFlowBridge {
     val snapshot = capturedActions.toList()
     isRecording = false
     isRecordingPaused = false
+    isTouchCaptureActive = false
+    isForwardingTouch = false
     emit(
       "onRecordingConfirmed",
       mapOf(
@@ -303,6 +313,8 @@ object TapFlowBridge {
     capturedActions.clear()
     isRecording = false
     isRecordingPaused = false
+    isTouchCaptureActive = false
+    isForwardingTouch = false
     emit(
       "onRecordingStateChanged",
       mapOf("state" to "idle", "actionCount" to 0)

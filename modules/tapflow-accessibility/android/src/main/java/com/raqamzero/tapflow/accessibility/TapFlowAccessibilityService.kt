@@ -121,6 +121,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
       AccessibilityEvent.TYPE_VIEW_CLICKED,
       AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> {
         if (!opts.recordClicks) return
+        if (TapFlowBridge.isTouchCaptureActive || TapFlowBridge.isForwardingTouch) return
         val rawSource = event.source ?: return
         val source = findBestClickableNode(rawSource)
         val rect = Rect()
@@ -167,6 +168,7 @@ class TapFlowAccessibilityService : AccessibilityService() {
 
       AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
         if (!opts.recordScrolls) return
+        if (TapFlowBridge.isTouchCaptureActive || TapFlowBridge.isForwardingTouch) return
         if (now - lastScrollEventTime < 650L) return
         val deltaY = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaY else 0
         val deltaX = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaX else 0
@@ -799,5 +801,121 @@ class TapFlowAccessibilityService : AccessibilityService() {
     val viewId = node?.viewIdResourceName?.substringAfterLast('/')
     if (!viewId.isNullOrEmpty()) return viewId.take(40)
     return "Screen target"
+  }
+
+  data class InspectedNodeInfo(
+    val packageName: String?,
+    val appName: String?,
+    val viewId: String?,
+    val label: String?,
+    val isEditable: Boolean,
+  )
+
+  fun inspectNodeAt(x: Float, y: Float): InspectedNodeInfo {
+    val root = rootInActiveWindow ?: return InspectedNodeInfo(null, null, null, null, false)
+    val rootPkg = root.packageName?.toString()
+    val appLabel = rootPkg?.let { resolveAppLabel(it) }
+    val ix = x.toInt()
+    val iy = y.toInt()
+    val rect = Rect()
+
+    var bestNode: AccessibilityNodeInfo? = null
+    var bestArea = Long.MAX_VALUE
+    var foundEditable = false
+
+    val queue = ArrayDeque<AccessibilityNodeInfo>()
+    queue.add(root)
+    var visited = 0
+    while (queue.isNotEmpty() && visited < 400) {
+      val current = queue.removeFirst()
+      visited += 1
+      if (current.isVisibleToUser) {
+        current.getBoundsInScreen(rect)
+        if (!rect.isEmpty && rect.contains(ix, iy)) {
+          val area = rect.width().toLong() * rect.height().toLong()
+          if (current.isEditable) {
+            foundEditable = true
+          }
+          val hasUsefulMeta =
+            !current.viewIdResourceName.isNullOrBlank() ||
+              !current.contentDescription.isNullOrBlank() ||
+              !current.text.isNullOrBlank() ||
+              current.isClickable ||
+              current.isEditable
+          if (hasUsefulMeta && area < bestArea) {
+            bestArea = area
+            bestNode = current
+          }
+        }
+      }
+      for (i in 0 until current.childCount) {
+        current.getChild(i)?.let { queue.addLast(it) }
+      }
+    }
+
+    val chosen = bestNode
+    val contentDesc = chosen?.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+    val text = chosen?.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+    val viewIdShort = chosen?.viewIdResourceName?.substringAfterLast('/')?.takeIf { it.isNotEmpty() }
+    val label = (contentDesc ?: text ?: viewIdShort)?.take(40)
+
+    return InspectedNodeInfo(
+      packageName = chosen?.packageName?.toString() ?: rootPkg,
+      appName = appLabel,
+      viewId = chosen?.viewIdResourceName,
+      label = label,
+      isEditable = foundEditable || (chosen?.isEditable == true),
+    )
+  }
+
+  fun forwardGesture(
+    startX: Float,
+    startY: Float,
+    endX: Float,
+    endY: Float,
+    durationMs: Long,
+    isSwipe: Boolean,
+    onDone: () -> Unit
+  ) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+      onDone()
+      return
+    }
+    val (screenW, screenH) = getScreenDimensions()
+    val sx = startX.coerceIn(1f, (screenW - 1).toFloat())
+    val sy = startY.coerceIn(1f, (screenH - 1).toFloat())
+    val ex = endX.coerceIn(1f, (screenW - 1).toFloat())
+    val ey = endY.coerceIn(1f, (screenH - 1).toFloat())
+    val safeDuration = if (isSwipe) {
+      durationMs.coerceIn(100L, 1800L)
+    } else {
+      durationMs.coerceIn(40L, 1800L)
+    }
+
+    val path = Path().apply {
+      moveTo(sx, sy)
+      if (isSwipe) {
+        lineTo(ex, ey)
+      }
+    }
+    val stroke = GestureDescription.StrokeDescription(path, 0L, safeDuration)
+    val gesture = GestureDescription.Builder().addStroke(stroke).build()
+
+    val dispatched = dispatchGesture(
+      gesture,
+      object : GestureResultCallback() {
+        override fun onCompleted(gestureDescription: GestureDescription?) {
+          mainHandler.post { onDone() }
+        }
+
+        override fun onCancelled(gestureDescription: GestureDescription?) {
+          mainHandler.post { onDone() }
+        }
+      },
+      null
+    )
+    if (!dispatched) {
+      mainHandler.post { onDone() }
+    }
   }
 }
